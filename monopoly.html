@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>棋盘大亨 - Board Tycoon</title>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg-dark: #1a0e08;
+            --bg-board: #2d5016;
+            --bg-felt: #3a6b24;
+            --wood-dark: #3d2b1f;
+            --wood-med: #6b4c2a;
+            --wood-light: #8b6914;
+            --parchment: #f5e6c8;
+            --parchment-dark: #d4c4a0;
+            --gold: #d4a03c;
+            --gold-bright: #ffd700;
+            --text-dark: #2c1810;
+            --text-light: #f5e6c8;
+            --p1: #e74c3c; --p1-bg: rgba(231,76,60,0.25);
+            --p2: #3498db; --p2-bg: rgba(52,152,219,0.25);
+            --p3: #2ecc71; --p3-bg: rgba(46,204,113,0.25);
+            --p4: #f39c12; --p4-bg: rgba(243,156,18,0.25);
+            --prop-green: #27ae60;
+            --chance-blue: #2980b9;
+            --fate-purple: #8e44ad;
+            --tax-red: #c0392b;
+            --shop-orange: #e67e22;
+            --teleport-cyan: #00acc1;
+            --jail-gray: #546e7a;
+            --start-gold: #f9a825;
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --shadow-tile: 0 1px 3px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+            --shadow-card: 0 8px 32px rgba(0,0,0,0.5);
+            --shadow-btn: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        html, body {
+            height: 100%; overflow: hidden;
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--bg-dark); color: var(--text-dark);
+            -webkit-tap-highlight-color: transparent; user-select: none;
+            touch-action: manipulation;
+            overscroll-behavior: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        #app {
+            max-width: 430px; margin: 0 auto; height: 100vh; height: 100dvh;
+            display: flex; flex-direction: column; position: relative; overflow: hidden;
+            background: linear-gradient(180deg, #1a0e08 0%, #2c1810 100%);
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* ===== TITLE SCREEN ===== */
+        .title-screen {
+            position: absolute; inset: 0; z-index: 100;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(ellipse at center, #3d2b1f 0%, #1a0e08 70%);
+            transition: opacity 0.5s ease;
+            padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+            overflow-y: auto;
+        }
+        .title-screen.hidden { opacity: 0; pointer-events: none; }
+        .title-logo {
+            font-family: 'ZCOOL KuaiLe', cursive; font-size: clamp(2rem, 8vw, 3rem);
+            color: var(--gold-bright); text-shadow: 0 4px 16px rgba(212,160,60,0.4), 0 2px 0 #8b6914;
+            margin-bottom: 0.2rem;
+        }
+        .title-sub { color: var(--parchment-dark); font-size: 0.8rem; margin-bottom: 1.5rem; opacity: 0.7; letter-spacing: 2px; }
+        .player-select { text-align: center; margin-bottom: 1.2rem; }
+        .player-select-label { color: var(--text-light); font-size: 0.85rem; margin-bottom: 0.6rem; display: block; }
+        .player-options { display: flex; gap: 10px; justify-content: center; }
+        .player-opt {
+            width: 56px; height: 56px; border-radius: 50%;
+            border: 3px solid var(--wood-med); background: var(--wood-dark);
+            color: var(--text-light); font-size: 1.2rem; font-weight: bold;
+            cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .player-opt.active { border-color: var(--gold-bright); background: var(--wood-light); transform: scale(1.15); box-shadow: 0 0 20px rgba(212,160,60,0.4); }
+        .theme-options { display: flex; gap: 8px; justify-content: center; }
+        .theme-opt {
+            width: 72px; height: 64px; border-radius: var(--radius-md);
+            border: 3px solid var(--wood-med); background: var(--wood-dark);
+            color: var(--text-light); font-size: 1.5rem; line-height: 1.1;
+            cursor: pointer; transition: all 0.2s;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .theme-opt small { font-size: 0.55rem; font-weight: 700; margin-top: 2px; }
+        .theme-opt.active { border-color: var(--gold-bright); background: var(--wood-light); transform: scale(1.1); box-shadow: 0 0 16px rgba(212,160,60,0.4); }
+        .start-btn {
+            padding: 16px 48px; border: none; border-radius: var(--radius-lg);
+            background: linear-gradient(135deg, var(--gold), #b8860b); color: var(--text-dark);
+            font-family: 'ZCOOL KuaiLe', cursive; font-size: 1.4rem;
+            cursor: pointer; box-shadow: var(--shadow-btn); transition: all 0.2s;
+        }
+        .start-btn:active { transform: translateY(2px); box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+        .title-deco { margin-top: 2rem; font-size: 0.7rem; color: rgba(245,230,200,0.3); text-align: center; line-height: 1.6; }
+
+        /* ===== GAME HEADER ===== */
+        .game-header {
+            padding: 8px 12px; display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(180deg, rgba(61,43,31,0.95), rgba(61,43,31,0.7));
+            border-bottom: 2px solid rgba(139,105,20,0.5); flex-shrink: 0;
+        }
+        .round-info { font-family: 'ZCOOL KuaiLe', cursive; color: var(--gold); font-size: 1rem; }
+        .game-title-sm { font-family: 'ZCOOL KuaiLe', cursive; color: var(--parchment-dark); font-size: 0.8rem; opacity: 0.6; }
+
+        /* ===== BOARD ===== */
+        .board-wrapper {
+            flex-shrink: 0; padding: 6px 4px; display: flex; justify-content: center; align-items: center;
+            background: radial-gradient(ellipse at center, var(--bg-felt) 0%, var(--bg-board) 60%, #1a3d0e 100%);
+            position: relative;
+            box-shadow: inset 0 0 60px rgba(0,0,0,0.4);
+        }
+        .board-grid {
+            display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr);
+            gap: 2px; width: min(calc(100vw - 12px), 420px); max-width: 100%; aspect-ratio: 6 / 5;
+        }
+        .tile {
+            position: relative; border-radius: var(--radius-sm);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 0.6rem; padding: 2px; cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: var(--shadow-tile); overflow: hidden;
+        }
+        .tile:active { transform: scale(0.93); }
+        .tile-icon { font-size: clamp(0.9rem, 3.5vw, 1.4rem); line-height: 1; margin-bottom: 1px; }
+        .tile-name { font-size: clamp(0.45rem, 1.6vw, 0.65rem); font-weight: 700; text-align: center; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .tile-price { font-size: clamp(0.4rem, 1.4vw, 0.55rem); opacity: 0.8; }
+        .tile-level { position: absolute; top: 2px; right: 2px; font-size: 0.45rem; background: rgba(0,0,0,0.5); color: #ffd700; padding: 0 3px; border-radius: 2px; }
+        .tile .owner-dot { position: absolute; bottom: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,0.3); }
+        .tile .color-bar { position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+
+        .tile.active-tile { box-shadow: 0 0 0 2px var(--gold-bright), 0 0 14px rgba(255,215,0,0.6); z-index: 2; }
+        .tile.has-barrier::after {
+            content: ''; position: absolute; inset: 0;
+            background: repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,152,0,0.3) 3px, rgba(255,152,0,0.3) 6px);
+            border-radius: var(--radius-sm); pointer-events: none;
+        }
+
+        .board-center {
+            grid-column: 2 / 6; grid-row: 2 / 5;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.15); border-radius: var(--radius-md);
+            padding: 8px; color: var(--text-light);
+        }
+        .center-title { font-family: 'ZCOOL KuaiLe', cursive; font-size: 1.3rem; color: var(--gold); text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+        .center-sub { font-size: 0.65rem; opacity: 0.5; margin-top: 2px; }
+
+        /* ===== PLAYER TOKENS ===== */
+        .tokens-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+        .token {
+            position: absolute; width: 22px; height: 22px; border-radius: 50%;
+            border: 2px solid #fff; display: flex; align-items: center; justify-content: center;
+            font-size: 0.55rem; font-weight: 900; color: #fff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+            transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform: translate(-50%, -50%);
+        }
+        .token.bounce { animation: tokenBounce 0.4s ease; }
+        @keyframes tokenBounce { 0%,100%{ transform: translate(-50%,-50%) scale(1); } 50%{ transform: translate(-50%,-80%) scale(1.2); } }
+        .token.current-token { box-shadow: 0 0 10px 3px rgba(255,215,0,0.7), 0 2px 6px rgba(0,0,0,0.5); }
+
+        /* ===== DICE ===== */
+        .dice-area { display: flex; gap: 10px; justify-content: center; margin: 8px 0; }
+        .die {
+            width: 44px; height: 44px; background: #faf8f0;
+            border: 2px solid var(--wood-med); border-radius: var(--radius-md);
+            display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr);
+            padding: 5px; box-shadow: 0 3px 8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.5);
+        }
+        .die.rolling { animation: diceShake 0.08s linear infinite; }
+        @keyframes diceShake {
+            0%{ transform: rotate(0deg) scale(1); } 25%{ transform: rotate(8deg) scale(1.05); }
+            50%{ transform: rotate(-8deg) scale(0.95); } 75%{ transform: rotate(4deg) scale(1.05); }
+            100%{ transform: rotate(0deg) scale(1); }
+        }
+        .dot-space { display: flex; align-items: center; justify-content: center; }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--wood-dark); display: none; }
+        .dot.on { display: block; }
+
+        /* ===== ACTION BUTTONS ===== */
+        .action-bar { display: flex; gap: 8px; justify-content: center; padding: 0 12px; flex-shrink: 0; }
+        .act-btn {
+            padding: 11px 20px; border: none; border-radius: var(--radius-md);
+            font-family: 'ZCOOL KuaiLe', cursive; font-size: 1rem;
+            cursor: pointer; box-shadow: var(--shadow-btn); transition: all 0.15s;
+            min-width: 48px; min-height: 48px;
+        }
+        .act-btn:active:not(:disabled) { transform: translateY(2px); }
+        .act-btn:disabled { opacity: 0.4; cursor: default; }
+        .act-btn.primary { background: linear-gradient(135deg, var(--gold), #b8860b); color: var(--text-dark); }
+        .act-btn.danger { background: linear-gradient(135deg, #e74c3c, #c0392b); color: #fff; }
+        .act-btn.info { background: linear-gradient(135deg, #3498db, #2980b9); color: #fff; }
+        .act-btn.success { background: linear-gradient(135deg, #2ecc71, #27ae60); color: #fff; }
+        .act-btn.secondary { background: linear-gradient(135deg, #546e7a, #37474f); color: #fff; }
+
+        /* ===== MESSAGE LOG ===== */
+        .msg-log {
+            flex: 1; min-height: 0; overflow-y: auto; padding: 6px 10px;
+            display: flex; flex-direction: column; gap: 3px;
+            scrollbar-width: none; -ms-overflow-style: none;
+            overscroll-behavior: contain;
+        }
+        .msg-log::-webkit-scrollbar { display: none; }
+        .msg {
+            font-size: 0.78rem; color: var(--parchment); padding: 4px 10px;
+            border-radius: var(--radius-sm); background: rgba(255,255,255,0.05);
+            animation: msgIn 0.2s ease;
+        }
+        .msg.highlight { background: rgba(212,160,60,0.15); color: var(--gold); }
+        .msg.bad { background: rgba(231,76,60,0.12); color: #e74c3c; }
+        .msg.good { background: rgba(46,204,113,0.12); color: #2ecc71; }
+        @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ===== PLAYER TABS ===== */
+        .player-tabs { display: flex; gap: 3px; padding: 4px 8px 0; flex-shrink: 0; }
+        .p-tab {
+            flex: 1; padding: 6px 4px; border-radius: var(--radius-md) var(--radius-md) 0 0;
+            text-align: center; font-size: 0.7rem; font-weight: 700;
+            cursor: pointer; transition: all 0.2s; color: var(--text-light);
+            background: rgba(255,255,255,0.06);
+        }
+        .p-tab.active { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+        .p-tab .tab-money { font-family: 'ZCOOL KuaiLe', cursive; font-size: 0.9rem; display: block; margin-top: 1px; }
+        .p-tab .tab-name { opacity: 0.7; font-size: 0.6rem; }
+        .p-tab.bankrupt { opacity: 0.3; text-decoration: line-through; }
+
+        /* ===== MODALS ===== */
+        .modal-bg {
+            position: fixed; inset: 0; z-index: 50;
+            background: rgba(0,0,0,0.65); backdrop-filter: blur(3px);
+            display: flex; align-items: flex-end; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.25s;
+        }
+        .modal-bg.show { opacity: 1; pointer-events: auto; }
+        .modal-card {
+            background: linear-gradient(180deg, var(--parchment), #e8d5b0);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            width: 100%; max-width: 430px;
+            padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
+            transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.34,1.2,0.64,1);
+            max-height: 70vh; overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        .modal-bg.show .modal-card { transform: translateY(0); }
+        .modal-title { font-family: 'ZCOOL KuaiLe', cursive; font-size: 1.4rem; color: var(--text-dark); text-align: center; margin-bottom: 10px; }
+        .modal-icon { text-align: center; font-size: 2.8rem; margin-bottom: 6px; }
+        .modal-body { font-size: 0.9rem; color: var(--text-dark); text-align: center; margin-bottom: 16px; line-height: 1.6; }
+        .modal-btns { display: flex; gap: 10px; justify-content: center; }
+        .modal-btn {
+            padding: 13px 28px; border: none; border-radius: var(--radius-md);
+            font-family: 'ZCOOL KuaiLe', cursive; font-size: 1.05rem;
+            cursor: pointer; min-width: 100px; transition: all 0.15s;
+        }
+        .modal-btn:active { transform: scale(0.96); }
+        .modal-btn.buy { background: linear-gradient(135deg, var(--prop-green), #1e8449); color: #fff; }
+        .modal-btn.skip { background: #95a5a6; color: #fff; }
+        .modal-btn.confirm { background: linear-gradient(135deg, var(--gold), #b8860b); color: var(--text-dark); }
+        .modal-btn.upgrade { background: linear-gradient(135deg, #9b59b6, #8e44ad); color: #fff; }
+
+        .property-detail { margin: 10px 0; padding: 12px; background: rgba(0,0,0,0.05); border-radius: var(--radius-md); }
+        .property-detail .pd-row { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.85rem; }
+        .property-detail .pd-label { opacity: 0.6; }
+        .property-detail .pd-value { font-weight: 700; }
+
+        /* Item cards */
+        .item-grid { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+        .item-card {
+            width: 80px; padding: 10px 6px; background: rgba(0,0,0,0.06);
+            border: 2px solid rgba(0,0,0,0.1); border-radius: var(--radius-md);
+            text-align: center; cursor: pointer; transition: all 0.2s;
+        }
+        .item-card:active { transform: scale(0.95); }
+        .item-card .ic-icon { font-size: 1.6rem; }
+        .item-card .ic-name { font-size: 0.7rem; font-weight: 700; margin-top: 3px; }
+        .item-card .ic-count { font-size: 0.6rem; opacity: 0.6; }
+
+        /* Shop items */
+        .shop-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+        .shop-item {
+            width: 90px; padding: 10px 6px; background: rgba(0,0,0,0.05);
+            border: 2px solid rgba(0,0,0,0.08); border-radius: var(--radius-md);
+            text-align: center; cursor: pointer; transition: all 0.15s;
+        }
+        .shop-item:active { transform: scale(0.95); }
+        .shop-item .si-icon { font-size: 1.8rem; }
+        .shop-item .si-name { font-size: 0.75rem; font-weight: 700; margin-top: 3px; }
+        .shop-item .si-price { font-size: 0.7rem; color: var(--gold); }
+        .shop-item.cant-afford { opacity: 0.35; pointer-events: none; }
+
+        /* Remote dice picker */
+        .dice-pick-row { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
+        .dice-pick-btn {
+            width: 44px; height: 44px; border-radius: var(--radius-md);
+            border: 2px solid rgba(0,0,0,0.15); background: #faf8f0;
+            font-size: 1.2rem; font-weight: 900; color: var(--wood-dark);
+            cursor: pointer; transition: all 0.15s;
+        }
+        .dice-pick-btn.selected { border-color: var(--gold); background: var(--gold); color: #fff; transform: scale(1.1); }
+
+        /* Game over */
+        .gameover-screen {
+            position: fixed; inset: 0; z-index: 200;
+            background: radial-gradient(ellipse at center, #3d2b1f, #1a0e08);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.5s;
+        }
+        .gameover-screen.show { opacity: 1; pointer-events: auto; }
+        .winner-crown { font-size: 4rem; margin-bottom: 12px; }
+        .winner-label { font-family: 'ZCOOL KuaiLe', cursive; font-size: 2rem; color: var(--gold-bright); text-shadow: 0 4px 16px rgba(255,215,0,0.4); }
+        .winner-sub { color: var(--parchment-dark); font-size: 1rem; margin-top: 8px; margin-bottom: 30px; }
+
+        /* Scrollbar */
+        .msg-log::-webkit-scrollbar { width: 3px; }
+        .msg-log::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+        /* Utility */
+        .hide { display: none !important; }
+
+        /* ===== ANIMATIONS ===== */
+        /* Floating number for money changes */
+        .float-num {
+            position: absolute; z-index: 60; pointer-events: none;
+            font-family: 'ZCOOL KuaiLe', cursive; font-size: 1.3rem; font-weight: 900;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6), 0 0 8px rgba(0,0,0,0.3);
+            animation: floatUp 1.2s ease-out forwards;
+            white-space: nowrap;
+        }
+        .float-num.gain { color: #2ecc71; }
+        .float-num.loss { color: #e74c3c; }
+        .float-num.neutral { color: #f1c40f; }
+        @keyframes floatUp {
+            0%   { opacity: 1; transform: translateY(0) scale(0.8); }
+            20%  { opacity: 1; transform: translateY(-10px) scale(1.2); }
+            100% { opacity: 0; transform: translateY(-60px) scale(0.9); }
+        }
+
+        /* Tile sparkle on purchase */
+        .tile-sparkle {
+            position: absolute; inset: 0; z-index: 3; pointer-events: none;
+            border-radius: var(--radius-sm);
+            animation: sparkle 0.6s ease-out forwards;
+        }
+        @keyframes sparkle {
+            0%   { box-shadow: inset 0 0 0 0 rgba(255,215,0,0.8), 0 0 20px 8px rgba(255,215,0,0.5); }
+            50%  { box-shadow: inset 0 0 15px 2px rgba(255,215,0,0.4), 0 0 30px 12px rgba(255,215,0,0.3); }
+            100% { box-shadow: inset 0 0 0 0 transparent, 0 0 0 0 transparent; }
+        }
+
+        /* Tile landing pulse */
+        .tile-land {
+            animation: tileLand 0.4s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        @keyframes tileLand {
+            0%   { transform: scale(1); }
+            40%  { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+
+        /* Card flip reveal for modals */
+        .modal-bg.show .modal-card {
+            animation: cardReveal 0.4s cubic-bezier(0.34,1.2,0.64,1);
+        }
+        @keyframes cardReveal {
+            0%   { transform: translateY(100%) rotateX(-15deg); opacity: 0.5; }
+            100% { transform: translateY(0) rotateX(0); opacity: 1; }
+        }
+
+        /* Turn indicator flash */
+        .turn-flash {
+            position: fixed; inset: 0; z-index: 40; pointer-events: none;
+            animation: flashPulse 0.5s ease-out forwards;
+        }
+        @keyframes flashPulse {
+            0%   { background: rgba(255,215,0,0.15); }
+            100% { background: transparent; }
+        }
+
+        /* Confetti */
+        .confetti-piece {
+            position: fixed; z-index: 250; pointer-events: none;
+            width: 10px; height: 10px; border-radius: 2px;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+            80%  { opacity: 1; }
+            100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
+        }
+
+        /* Dice result pop */
+        .dice-pop {
+            animation: dicePop 0.35s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        @keyframes dicePop {
+            0%   { transform: scale(0.6) rotate(-10deg); }
+            60%  { transform: scale(1.15) rotate(3deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        /* Rent arrow */
+        .rent-arrow {
+            position: absolute; z-index: 60; pointer-events: none;
+            font-size: 1.5rem;
+            animation: rentFly 0.8s ease-in forwards;
+        }
+        @keyframes rentFly {
+            0%   { opacity: 1; transform: translateX(0) scale(1); }
+            100% { opacity: 0; transform: translateX(40px) scale(0.5); }
+        }
+
+        /* Sound toggle */
+        .sound-toggle {
+            position: absolute; top: 8px; right: 8px; z-index: 10;
+            width: 36px; height: 36px; border: none; border-radius: 50%;
+            background: rgba(255,255,255,0.08); color: var(--parchment-dark);
+            font-size: 1.1rem; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .sound-toggle:active { transform: scale(0.9); }
+        .sound-toggle.muted { opacity: 0.4; }
+
+        /* Board shake for special events */
+        .board-shake {
+            animation: boardShake 0.4s ease-out;
+        }
+        @keyframes boardShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-3px) rotate(-0.5deg); }
+            40% { transform: translateX(3px) rotate(0.5deg); }
+            60% { transform: translateX(-2px); }
+            80% { transform: translateX(2px); }
+        }
+
+        /* Player tab highlight pulse */
+        .tab-pulse {
+            animation: tabPulse 0.6s ease-out;
+        }
+        @keyframes tabPulse {
+            0%   { box-shadow: 0 0 0 0 currentColor; }
+            50%  { box-shadow: 0 0 12px 4px currentColor; }
+            100% { box-shadow: 0 0 0 0 transparent; }
+        }
+
+        /* ===== LANDSCAPE WARNING ===== */
+        .landscape-warn {
+            display: none; position: fixed; inset: 0; z-index: 9999;
+            background: rgba(10,5,2,0.95); color: var(--parchment);
+            flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; gap: 16px;
+        }
+        .landscape-warn .lw-icon { font-size: 3rem; animation: rotateHint 2s ease-in-out infinite; }
+        .landscape-warn .lw-text { font-size: 1.1rem; font-weight: 700; }
+        .landscape-warn .lw-sub { font-size: 0.8rem; opacity: 0.5; }
+        @keyframes rotateHint {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-20deg); }
+            75% { transform: rotate(20deg); }
+        }
+        @media (orientation: landscape) and (max-height: 500px) {
+            .landscape-warn { display: flex; }
+        }
+
+        /* ===== MOBILE ACTION BUTTON ENHANCEMENTS ===== */
+        @media (max-width: 430px) {
+            .action-bar { gap: 6px; padding: 0 6px; }
+            .act-btn { flex: 1; padding: 12px 8px; font-size: 0.95rem; min-height: 50px; }
+            .modal-btn { flex: 1; min-width: 0; padding: 14px 12px; }
+            .modal-btns { gap: 8px; }
+            .shop-grid { gap: 6px; }
+            .shop-item { width: 80px; padding: 8px 4px; }
+            .item-grid { gap: 6px; }
+            .item-card { width: 72px; padding: 8px 4px; }
+            .dice-area { margin: 6px 0; }
+            .die { width: 40px; height: 40px; padding: 4px; }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <!-- Title Screen -->
+    <div class="title-screen" id="titleScreen">
+        <div class="title-logo">棋盘大亨</div>
+        <div class="title-sub">BOARD TYCOON</div>
+        <div class="player-select">
+            <span class="player-select-label">选择地图主题</span>
+            <div class="theme-options" id="themeOptions">
+                <button class="theme-opt active" data-theme="food">🍔<br><small>美食街</small></button>
+                <button class="theme-opt" data-theme="space">🚀<br><small>太空站</small></button>
+                <button class="theme-opt" data-theme="magic">🧙<br><small>魔法学院</small></button>
+                <button class="theme-opt" data-theme="pirate">🏴‍☠️<br><small>海盗岛</small></button>
+            </div>
+        </div>
+        <div class="player-select">
+            <span class="player-select-label">选择玩家人数</span>
+            <div class="player-options">
+                <button class="player-opt" data-n="2">2</button>
+                <button class="player-opt active" data-n="3">3</button>
+                <button class="player-opt" data-n="4">4</button>
+            </div>
+        </div>
+        <button class="start-btn" id="btnStart">开始游戏</button>
+        <div class="title-deco">
+            买地 · 收租 · 道具互坑 · 命运转盘<br>
+            谁才是真正的地产大亨？
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div class="game-header">
+        <span class="round-info" id="roundInfo">第 1 回合</span>
+        <span class="game-title-sm">棋盘大亨</span>
+        <button class="sound-toggle" id="soundToggle" title="音效开关">🔊</button>
+    </div>
+
+    <div class="board-wrapper" id="boardWrapper">
+        <div class="board-grid" id="boardGrid"></div>
+        <div class="tokens-layer" id="tokensLayer"></div>
+    </div>
+
+    <div class="player-tabs" id="playerTabs"></div>
+
+    <div class="dice-area" id="diceArea">
+        <div class="die" id="die1"></div>
+        <div class="die" id="die2"></div>
+    </div>
+
+    <div class="action-bar" id="actionBar"></div>
+
+    <div class="msg-log" id="msgLog"></div>
+
+    <!-- Modal -->
+    <div class="modal-bg" id="modalBg">
+        <div class="modal-card" id="modalCard"></div>
+    </div>
+
+    <!-- Game Over -->
+    <div class="gameover-screen" id="gameoverScreen">
+        <div class="winner-crown">👑</div>
+        <div class="winner-label" id="winnerLabel"></div>
+        <div class="winner-sub" id="winnerSub"></div>
+        <button class="start-btn" onclick="location.reload()">再来一局</button>
+    </div>
+
+    <!-- Landscape Warning -->
+    <div class="landscape-warn" id="landscapeWarn">
+        <div class="lw-icon">📱</div>
+        <div class="lw-text">请竖屏游玩</div>
+        <div class="lw-sub">旋转设备以获得最佳体验</div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+//  UTILITIES
+// ============================================================
+const $ = id => document.getElementById(id);
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+// ============================================================
+//  SOUND SYSTEM (Web Audio API — no external files needed)
+// ============================================================
+let audioCtx = null;
+let soundEnabled = true;
+
+function ensureAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+}
+
+function playTone(freq, duration, type='sine', vol=0.12, delay=0) {
+    if (!soundEnabled) return;
+    const ctx = ensureAudio();
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + duration);
+}
+
+function playNoise(duration, vol=0.08, delay=0) {
+    if (!soundEnabled) return;
+    const ctx = ensureAudio();
+    const t = ctx.currentTime + delay;
+    const bufferSize = ctx.sampleRate * duration;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+    const src = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass'; filter.frequency.value = 3000; filter.Q.value = 0.5;
+    src.buffer = buffer;
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(t);
+}
+
+const SFX = {
+    diceRoll() {
+        for (let i = 0; i < 6; i++) playNoise(0.04, 0.06, i * 0.035);
+        playTone(800, 0.08, 'sine', 0.06, 0.22);
+    },
+    diceResult() {
+        playTone(523, 0.1, 'sine', 0.1);
+        playTone(659, 0.1, 'sine', 0.1, 0.06);
+    },
+    step() {
+        playTone(300, 0.04, 'sine', 0.04);
+        playNoise(0.02, 0.03);
+    },
+    buy() {
+        playTone(523, 0.1, 'sine', 0.1);
+        playTone(659, 0.1, 'sine', 0.1, 0.08);
+        playTone(784, 0.15, 'sine', 0.12, 0.16);
+    },
+    rent() {
+        playTone(400, 0.12, 'sawtooth', 0.06);
+        playTone(300, 0.15, 'sawtooth', 0.05, 0.1);
+    },
+    cardDraw() {
+        playNoise(0.06, 0.08);
+        playTone(880, 0.08, 'sine', 0.07, 0.04);
+    },
+    chime() {
+        playTone(523, 0.12, 'sine', 0.1);
+        playTone(659, 0.12, 'sine', 0.08, 0.1);
+        playTone(784, 0.2, 'sine', 0.1, 0.2);
+    },
+    buzz() {
+        playTone(220, 0.25, 'sawtooth', 0.07);
+        playTone(180, 0.3, 'sawtooth', 0.06, 0.12);
+    },
+    click() {
+        playTone(1000, 0.03, 'sine', 0.06);
+    },
+    turnChange() {
+        playTone(660, 0.08, 'sine', 0.07);
+        playTone(880, 0.1, 'sine', 0.06, 0.08);
+    },
+    teleport() {
+        for (let i = 0; i < 8; i++) playTone(300 + i * 80, 0.06, 'sine', 0.05, i * 0.04);
+    },
+    jail() {
+        playTone(200, 0.3, 'square', 0.06);
+        playTone(150, 0.4, 'square', 0.05, 0.2);
+    },
+    victory() {
+        const notes = [523, 587, 659, 784, 880, 1047];
+        notes.forEach((n, i) => playTone(n, 0.15, 'sine', 0.1, i * 0.1));
+        playTone(1047, 0.5, 'sine', 0.12, 0.6);
+    },
+    upgrade() {
+        playTone(440, 0.08, 'sine', 0.08);
+        playTone(554, 0.08, 'sine', 0.08, 0.08);
+        playTone(659, 0.08, 'sine', 0.08, 0.16);
+        playTone(880, 0.2, 'sine', 0.1, 0.24);
+    },
+    bomb() {
+        playNoise(0.3, 0.15);
+        playTone(80, 0.4, 'sawtooth', 0.1);
+        playTone(60, 0.5, 'sawtooth', 0.08, 0.15);
+    },
+};
+
+// ============================================================
+//  HAPTIC FEEDBACK (Vibration API)
+// ============================================================
+function haptic(ms) {
+    if (navigator.vibrate) navigator.vibrate(ms);
+}
+// Wrap key SFX with haptic triggers
+const _origSFX = { ...SFX };
+SFX.diceRoll = function() { _origSFX.diceRoll(); haptic([30, 20, 30, 20, 30]); };
+SFX.diceResult = function() { _origSFX.diceResult(); haptic(50); };
+SFX.step = function() { _origSFX.step(); haptic(10); };
+SFX.buy = function() { _origSFX.buy(); haptic([20, 40, 20]); };
+SFX.rent = function() { _origSFX.rent(); haptic(40); };
+SFX.cardDraw = function() { _origSFX.cardDraw(); haptic(25); };
+SFX.chime = function() { _origSFX.chime(); haptic([15, 30, 15]); };
+SFX.buzz = function() { _origSFX.buzz(); haptic([60, 30, 60]); };
+SFX.bomb = function() { _origSFX.bomb(); haptic([80, 40, 80, 40, 120]); };
+SFX.jail = function() { _origSFX.jail(); haptic([100, 50, 100]); };
+SFX.teleport = function() { _origSFX.teleport(); haptic([15, 15, 15, 15, 15, 15, 15, 15]); };
+SFX.victory = function() { _origSFX.victory(); haptic([30, 60, 30, 60, 30, 100]); };
+SFX.upgrade = function() { _origSFX.upgrade(); haptic([20, 30, 20, 30, 50]); };
+SFX.turnChange = function() { _origSFX.turnChange(); haptic(15); };
+
+// Sound toggle
+$('soundToggle').addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    $('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+    $('soundToggle').classList.toggle('muted', !soundEnabled);
+    if (soundEnabled) { ensureAudio(); SFX.click(); }
+});
+
+// ============================================================
+//  ANIMATION HELPERS
+// ============================================================
+function spawnFloatingNumber(tileIdx, text, type='neutral') {
+    const tile = document.querySelector(`.tile[data-idx="${tileIdx}"]`);
+    if (!tile) return;
+    const rect = tile.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = `float-num ${type}`;
+    el.textContent = text;
+    el.style.left = (rect.left + rect.width / 2 - 20) + 'px';
+    el.style.top = (rect.top - 5) + 'px';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+}
+
+function spawnTileSparkle(tileIdx) {
+    const tile = document.querySelector(`.tile[data-idx="${tileIdx}"]`);
+    if (!tile) return;
+    const sp = document.createElement('div');
+    sp.className = 'tile-sparkle';
+    tile.appendChild(sp);
+    sp.addEventListener('animationend', () => sp.remove());
+}
+
+function pulseTileLand(tileIdx) {
+    const tile = document.querySelector(`.tile[data-idx="${tileIdx}"]`);
+    if (!tile) return;
+    tile.classList.remove('tile-land');
+    void tile.offsetWidth; // force reflow
+    tile.classList.add('tile-land');
+    setTimeout(() => tile.classList.remove('tile-land'), 500);
+}
+
+function screenFlash(color='rgba(255,215,0,0.15)') {
+    const el = document.createElement('div');
+    el.className = 'turn-flash';
+    el.style.animation = 'none';
+    el.style.background = color;
+    document.body.appendChild(el);
+    void el.offsetWidth;
+    el.style.animation = '';
+    el.addEventListener('animationend', () => el.remove());
+}
+
+function boardShake() {
+    const wrapper = $('boardWrapper');
+    wrapper.classList.remove('board-shake');
+    void wrapper.offsetWidth;
+    wrapper.classList.add('board-shake');
+    setTimeout(() => wrapper.classList.remove('board-shake'), 500);
+}
+
+function spawnConfetti(count=50) {
+    const colors = ['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#ffd700','#ff6b6b','#48dbfb'];
+    for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.top = -10 + 'px';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.width = (6 + Math.random() * 8) + 'px';
+        el.style.height = (6 + Math.random() * 8) + 'px';
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        el.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+        el.style.animationDelay = (Math.random() * 0.8) + 's';
+        document.body.appendChild(el);
+        el.addEventListener('animationend', () => el.remove());
+    }
+}
+
+function popDice() {
+    ['die1','die2'].forEach(id => {
+        const el = $(id);
+        el.classList.remove('dice-pop');
+        void el.offsetWidth;
+        el.classList.add('dice-pop');
+        setTimeout(() => el.classList.remove('dice-pop'), 400);
+    });
+}
+
+function pulsePlayerTab(playerIdx) {
+    const tabs = document.querySelectorAll('.p-tab');
+    if (tabs[playerIdx]) {
+        tabs[playerIdx].classList.remove('tab-pulse');
+        void tabs[playerIdx].offsetWidth;
+        tabs[playerIdx].classList.add('tab-pulse');
+        setTimeout(() => tabs[playerIdx].classList.remove('tab-pulse'), 700);
+    }
+}
+
+// ============================================================
+//  DATA
+// ============================================================
+
+// Board tile positions on a 6-col × 5-row CSS Grid (perimeter loop)
+const TILES = [
+    // Bottom edge (right to left) - row 4
+    { r:4, c:5 }, // 0  START
+    { r:4, c:4 }, // 1  property
+    { r:4, c:3 }, // 2  chance
+    { r:4, c:2 }, // 3  property
+    { r:4, c:1 }, // 4  fate
+    // Left edge (bottom to top) - col 0
+    { r:4, c:0 }, // 5  JAIL
+    { r:3, c:0 }, // 6  property
+    { r:2, c:0 }, // 7  shop
+    { r:1, c:0 }, // 8  property
+    // Top edge (left to right) - row 0
+    { r:0, c:0 }, // 9  TELEPORT
+    { r:0, c:1 }, // 10 property
+    { r:0, c:2 }, // 11 chance
+    { r:0, c:3 }, // 12 property
+    { r:0, c:4 }, // 13 tax
+    { r:0, c:5 }, // 14 CINEMA
+    // Right edge (top to bottom) - col 5
+    { r:1, c:5 }, // 15 property
+    { r:2, c:5 }, // 16 fate
+    { r:3, c:5 }, // 17 shop
+]; // 18 tiles total (perimeter of 6×5 grid)
+
+let TILE_DATA = [
+    { type:'start',    name:'起点',   icon:'🏁', color:'var(--start-gold)' },
+    { type:'property', name:'咖啡馆', icon:'☕', color:'#e67e22', price:80,  rent:12, group:'orange' },
+    { type:'chance',   name:'机会',   icon:'❓', color:'var(--chance-blue)' },
+    { type:'property', name:'面包店', icon:'🍞', color:'#e67e22', price:100, rent:15, group:'orange' },
+    { type:'fate',     name:'命运',   icon:'🔮', color:'var(--fate-purple)' },
+    { type:'jail',     name:'监狱',   icon:'🔒', color:'var(--jail-gray)' },
+    { type:'property', name:'书店',   icon:'📚', color:'#27ae60', price:120, rent:18, group:'green' },
+    { type:'shop',     name:'商店',   icon:'🏪', color:'var(--shop-orange)' },
+    { type:'property', name:'花店',   icon:'🌸', color:'#27ae60', price:140, rent:20, group:'green' },
+    { type:'teleport', name:'传送门', icon:'🌀', color:'var(--teleport-cyan)' },
+    { type:'property', name:'餐厅',   icon:'🍽️', color:'#2980b9', price:160, rent:25, group:'blue' },
+    { type:'chance',   name:'机会',   icon:'❓', color:'var(--chance-blue)' },
+    { type:'property', name:'影院',   icon:'🎬', color:'#2980b9', price:180, rent:28, group:'blue' },
+    { type:'tax',      name:'税务',   icon:'💰', color:'var(--tax-red)' },
+    { type:'property', name:'酒店',   icon:'🏨', color:'#8e44ad', price:250, rent:40, group:'purple' },
+    { type:'property', name:'商场',   icon:'🏬', color:'#8e44ad', price:280, rent:45, group:'purple' },
+    { type:'fate',     name:'命运',   icon:'🔮', color:'var(--fate-purple)' },
+    { type:'shop',     name:'商店',   icon:'🏪', color:'var(--shop-orange)' },
+];
+
+let CHANCE_CARDS = [
+    { text:'中彩票了！获得 200 金币', icon:'🎰', negative:false, fn: p => { p.money += 200; } },
+    { text:'年终奖！获得 150 金币',   icon:'💼', negative:false, fn: p => { p.money += 150; } },
+    { text:'医疗费用，支付 80 金币',  icon:'🏥', negative:true, fn: p => { p.money -= 80;  } },
+    { text:'交通罚款，支付 60 金币',  icon:'🚗', negative:true, fn: p => { p.money -= 60;  } },
+    { text:'生日快乐！每位玩家送你 50 金币', icon:'🎂', negative:false, fn: (p, G) => { G.players.forEach(o => { if(o!==p && !o.bankrupt){ o.money-=50; p.money+=50; }}); } },
+    { text:'前进到起点！获得 200 金币', icon:'🏁', negative:false, fn: (p, G) => { p.pos = 0; } },
+    { text:'获得「遥控骰子」道具 ×1', icon:'🎲', negative:false, fn: p => { p.items.remoteDice = (p.items.remoteDice||0)+1; } },
+    { text:'房屋维修，支付 100 金币', icon:'🔧', negative:true, fn: p => { p.money -= 100; } },
+    { text:'投资收益！获得 120 金币', icon:'📈', negative:false, fn: p => { p.money += 120; } },
+    { text:'被小偷光顾，损失 80 金币', icon:'🦹', negative:true, fn: p => { p.money -= 80;  } },
+];
+
+let FATE_CARDS = [
+    { text:'外星人绑架！暂停一回合', icon:'👽', negative:true, fn: p => { p.skipTurn = true; } },
+    { text:'瞬间移动！传送到随机地块', icon:'✨', negative:false, fn: (p, G) => { p.pos = Math.floor(Math.random()*TILE_DATA.length); } },
+    { text:'天降横财！获得 300 金币', icon:'💎', negative:false, fn: p => { p.money += 300; } },
+    { text:'地震！随机一块地产降一级', icon:'🌋', negative:true, fn: (p, G) => {
+        const owned = G.tileStates.filter(t => t.owner !== null && t.owner !== undefined);
+        if(owned.length){ const t = owned[Math.floor(Math.random()*owned.length)]; if(t.level>1) t.level--; else t.level=1; }
+    }},
+    { text:'时光倒流！退回 3 步', icon:'⏪', negative:true, fn: p => { p.pos = (p.pos - 3 + TILE_DATA.length) % TILE_DATA.length; } },
+    { text:'幸运星！获得 200 金币', icon:'⭐', negative:false, fn: p => { p.money += 200; } },
+    { text:'暴风雨！所有玩家支付 50 金币', icon:'🌊', negative:true, fn: (p, G) => { G.players.forEach(o => { if(!o.bankrupt) o.money -= 50; }); } },
+    { text:'获得「护盾」道具 ×1', icon:'🛡️', negative:false, fn: p => { p.items.shield = (p.items.shield||0)+1; } },
+    { text:'获得「炸弹」道具 ×1', icon:'💣', negative:false, fn: p => { p.items.bomb = (p.items.bomb||0)+1; } },
+    { text:'进监狱！暂停一回合', icon:'🔒', negative:true, fn: p => { p.pos = 5; p.inJail = 2; } },
+];
+
+const SHOP_ITEMS = [
+    { id:'barrier',     name:'路障',     icon:'🚧', price:80,  desc:'放在当前位置，阻挡下一位经过的玩家' },
+    { id:'remoteDice',  name:'遥控骰子', icon:'🎲', price:100, desc:'下一回合选择骰子点数' },
+    { id:'priceCard',   name:'涨价卡',   icon:'💹', price:120, desc:'你的某块地产租金翻倍（持续3回合）' },
+    { id:'shield',      name:'护盾',     icon:'🛡️', price:60,  desc:'免疫一次负面命运/机会卡' },
+    { id:'bomb',        name:'炸弹',     icon:'💣', price:150, desc:'摧毁任意一块建筑（降为空地）' },
+];
+
+const PLAYER_COLORS = ['var(--p1)','var(--p2)','var(--p3)','var(--p4)'];
+const PLAYER_RAW    = ['#e74c3c','#3498db','#2ecc71','#f39c12'];
+const PLAYER_NAMES  = ['红方','蓝方','绿方','黄方'];
+
+// ============================================================
+//  THEMES
+// ============================================================
+// Save default data as the "food street" baseline
+const DEFAULT_TILES = TILE_DATA.slice();
+const DEFAULT_CHANCE = CHANCE_CARDS.slice();
+const DEFAULT_FATE = FATE_CARDS.slice();
+
+const THEMES = {
+    food: {
+        key:'food', name:'美食街', subtitle:'FOOD STREET', emoji:'🍔',
+        colors: { board:'#2d5016', felt:'#3a6b24', dark:'#1a0e08' },
+        tiles: DEFAULT_TILES,
+        chance: DEFAULT_CHANCE,
+        fate: DEFAULT_FATE,
+    },
+    space: {
+        key:'space', name:'太空站', subtitle:'SPACE STATION', emoji:'🚀',
+        colors: { board:'#0a1628', felt:'#122040', dark:'#050a14' },
+        tiles: [
+            { type:'start',    name:'起点',   icon:'🏁', color:'#f9a825' },
+            { type:'property', name:'月球基地', icon:'🌙', color:'#5c6bc0', price:80,  rent:12, group:'indigo' },
+            { type:'chance',   name:'探索',   icon:'🔭', color:'#2980b9' },
+            { type:'property', name:'火星殖民地', icon:'🔴', color:'#5c6bc0', price:100, rent:15, group:'indigo' },
+            { type:'fate',     name:'虫洞',   icon:'🕳️', color:'#7b1fa2' },
+            { type:'jail',     name:'禁闭舱', icon:'⛓️', color:'#546e7a' },
+            { type:'property', name:'小行星矿场', icon:'☄️', color:'#00897b', price:120, rent:18, group:'teal' },
+            { type:'shop',     name:'补给站', icon:'🛒', color:'#e67e22' },
+            { type:'property', name:'星云实验室', icon:'🔬', color:'#00897b', price:140, rent:20, group:'teal' },
+            { type:'teleport', name:'虫洞',   icon:'🌀', color:'#00acc1' },
+            { type:'property', name:'空间站', icon:'🛸', color:'#1565c0', price:160, rent:25, group:'blue' },
+            { type:'chance',   name:'探索',   icon:'🔭', color:'#2980b9' },
+            { type:'property', name:'星际港口', icon:'⚓', color:'#1565c0', price:180, rent:28, group:'blue' },
+            { type:'tax',      name:'关税',   icon:'💰', color:'#c0392b' },
+            { type:'property', name:'母舰',   icon:'🛰️', color:'#6a1b9a', price:250, rent:40, group:'purple' },
+            { type:'property', name:'银河中心', icon:'🌌', color:'#6a1b9a', price:280, rent:45, group:'purple' },
+            { type:'fate',     name:'虫洞',   icon:'🕳️', color:'#7b1fa2' },
+            { type:'shop',     name:'补给站', icon:'🛒', color:'#e67e22' },
+        ],
+        chance: [
+            { text:'发现陨石矿脉！获得 200 星币', icon:'☄️', negative:false, fn: p => { p.money += 200; } },
+            { text:'联邦津贴！获得 150 星币', icon:'🏛️', negative:false, fn: p => { p.money += 150; } },
+            { text:'太空辐射维修，支付 80 星币', icon:'☢️', negative:true, fn: p => { p.money -= 80; } },
+            { text:'违规变轨罚款，支付 60 星币', icon:'🚦', negative:true, fn: p => { p.money -= 60; } },
+            { text:'星际贸易！每位船员送你 50 星币', icon:'🤝', negative:false, fn: (p, G) => { G.players.forEach(o => { if(o!==p && !o.bankrupt){ o.money-=50; p.money+=50; }}); } },
+            { text:'超光速跳跃到起点！获得 200 星币', icon:'⚡', negative:false, fn: (p, G) => { p.pos = 0; } },
+            { text:'获得「量子骰子」×1', icon:'🎲', negative:false, fn: p => { p.items.remoteDice = (p.items.remoteDice||0)+1; } },
+            { text:'引擎故障，支付 100 星币', icon:'🔧', negative:true, fn: p => { p.money -= 100; } },
+            { text:'量子计算收益！获得 120 星币', icon:'💎', negative:false, fn: p => { p.money += 120; } },
+            { text:'太空海盗！损失 80 星币', icon:'🏴‍☠️', negative:true, fn: p => { p.money -= 80; } },
+        ],
+        fate: [
+            { text:'冬眠舱故障！暂停一回合', icon:'❄️', negative:true, fn: p => { p.skipTurn = true; } },
+            { text:'虫洞跳跃！传送到随机区域', icon:'🌀', negative:false, fn: (p, G) => { p.pos = Math.floor(Math.random() * 18); } },
+            { text:'发现宜居星球！获得 300 星币', icon:'🌍', negative:false, fn: p => { p.money += 300; } },
+            { text:'太阳耀斑！随机一个基地降一级', icon:'☀️', negative:true, fn: (p, G) => { const owned = G.tileStates.filter(t => t.owner !== null); if(owned.length){ const t = owned[Math.floor(Math.random()*owned.length)]; if(t.level>1) t.level--; } } },
+            { text:'时空逆流！退回 3 步', icon:'⏪', negative:true, fn: p => { p.pos = (p.pos - 3 + 18) % 18; } },
+            { text:'超新星能量！获得 200 星币', icon:'💫', negative:false, fn: p => { p.money += 200; } },
+            { text:'陨石雨！所有船员支付 50 星币', icon:'🌠', negative:true, fn: (p, G) => { G.players.forEach(o => { if(!o.bankrupt) o.money -= 50; }); } },
+            { text:'获得「力场护盾」×1', icon:'🛡️', negative:false, fn: p => { p.items.shield = (p.items.shield||0)+1; } },
+            { text:'获得「反物质弹」×1', icon:'💣', negative:false, fn: p => { p.items.bomb = (p.items.bomb||0)+1; } },
+            { text:'被送入禁闭舱！暂停一回合', icon:'⛓️', negative:true, fn: p => { p.pos = 5; p.inJail = 2; } },
+        ],
+    },
+    magic: {
+        key:'magic', name:'魔法学院', subtitle:'MAGIC ACADEMY', emoji:'🧙',
+        colors: { board:'#1a0a2e', felt:'#2d1453', dark:'#0d0518' },
+        tiles: [
+            { type:'start',    name:'学院门', icon:'🏰', color:'#f9a825' },
+            { type:'property', name:'魔药学', icon:'🧪', color:'#ab47bc', price:80,  rent:12, group:'violet' },
+            { type:'chance',   name:'预言',   icon:'🔮', color:'#2980b9' },
+            { type:'property', name:'符咒室', icon:'✨', color:'#ab47bc', price:100, rent:15, group:'violet' },
+            { type:'fate',     name:'命运之轮', icon:'🎡', color:'#7b1fa2' },
+            { type:'jail',     name:'地牢',   icon:'⛓️', color:'#546e7a' },
+            { type:'property', name:'炼金工坊', icon:'⚗️', color:'#ef6c00', price:120, rent:18, group:'amber' },
+            { type:'shop',     name:'魔法商店', icon:'🏪', color:'#e67e22' },
+            { type:'property', name:'召唤阵', icon:'⭕', color:'#ef6c00', price:140, rent:20, group:'amber' },
+            { type:'teleport', name:'传送法阵', icon:'🌀', color:'#00acc1' },
+            { type:'property', name:'咒语塔', icon:'🗼', color:'#1565c0', price:160, rent:25, group:'royal' },
+            { type:'chance',   name:'预言',   icon:'🔮', color:'#2980b9' },
+            { type:'property', name:'幻兽园', icon:'🦄', color:'#1565c0', price:180, rent:28, group:'royal' },
+            { type:'tax',      name:'魔法税', icon:'💰', color:'#c0392b' },
+            { type:'property', name:'龙巢',   icon:'🐉', color:'#8e24aa', price:250, rent:40, group:'elder' },
+            { type:'property', name:'圣殿',   icon:'⛪', color:'#8e24aa', price:280, rent:45, group:'elder' },
+            { type:'fate',     name:'命运之轮', icon:'🎡', color:'#7b1fa2' },
+            { type:'shop',     name:'魔法商店', icon:'🏪', color:'#e67e22' },
+        ],
+        chance: [
+            { text:'点石成金！获得 200 金币', icon:'🪄', negative:false, fn: p => { p.money += 200; } },
+            { text:'炼金成功！获得 150 金币', icon:'⚗️', negative:false, fn: p => { p.money += 150; } },
+            { text:'魔药爆炸，支付 80 金币', icon:'💥', negative:true, fn: p => { p.money -= 80; } },
+            { text:'违规施法罚款，支付 60 金币', icon:'📜', negative:true, fn: p => { p.money -= 60; } },
+            { text:'丰收咒！每位巫师送你 50 金币', icon:'🌾', negative:false, fn: (p, G) => { G.players.forEach(o => { if(o!==p && !o.bankrupt){ o.money-=50; p.money+=50; }}); } },
+            { text:'飞路粉传送回起点！获得 200 金币', icon:'🔥', negative:false, fn: (p, G) => { p.pos = 0; } },
+            { text:'获得「预言水晶球」×1', icon:'🎲', negative:false, fn: p => { p.items.remoteDice = (p.items.remoteDice||0)+1; } },
+            { text:'法杖损坏，支付 100 金币', icon:'🔧', negative:true, fn: p => { p.money -= 100; } },
+            { text:'古代宝藏！获得 120 金币', icon:'🏺', negative:false, fn: p => { p.money += 120; } },
+            { text:'诅咒之雾，损失 80 金币', icon:'🌫️', negative:true, fn: p => { p.money -= 80; } },
+        ],
+        fate: [
+            { text:'石化咒！暂停一回合', icon:'🗿', negative:true, fn: p => { p.skipTurn = true; } },
+            { text:'幻影移形！传送到随机区域', icon:'💨', negative:false, fn: (p, G) => { p.pos = Math.floor(Math.random() * 18); } },
+            { text:'发现贤者之石！获得 300 金币', icon:'💎', negative:false, fn: p => { p.money += 300; } },
+            { text:'魔法地震！随机一座建筑降一级', icon:'🌋', negative:true, fn: (p, G) => { const owned = G.tileStates.filter(t => t.owner !== null); if(owned.length){ const t = owned[Math.floor(Math.random()*owned.length)]; if(t.level>1) t.level--; } } },
+            { text:'时间倒流咒！退回 3 步', icon:'⏪', negative:true, fn: p => { p.pos = (p.pos - 3 + 18) % 18; } },
+            { text:'幸运星祝福！获得 200 金币', icon:'⭐', negative:false, fn: p => { p.money += 200; } },
+            { text:'黑魔法风暴！所有巫师支付 50 金币', icon:'🌪️', negative:true, fn: (p, G) => { G.players.forEach(o => { if(!o.bankrupt) o.money -= 50; }); } },
+            { text:'获得「铁甲护符」×1', icon:'🛡️', negative:false, fn: p => { p.items.shield = (p.items.shield||0)+1; } },
+            { text:'获得「龙息弹」×1', icon:'💣', negative:false, fn: p => { p.items.bomb = (p.items.bomb||0)+1; } },
+            { text:'被关入地牢！暂停一回合', icon:'⛓️', negative:true, fn: p => { p.pos = 5; p.inJail = 2; } },
+        ],
+    },
+    pirate: {
+        key:'pirate', name:'海盗岛', subtitle:'PIRATE ISLAND', emoji:'🏴‍☠️',
+        colors: { board:'#1a2a38', felt:'#243a4a', dark:'#0d1a22' },
+        tiles: [
+            { type:'start',    name:'港口',   icon:'⚓', color:'#f9a825' },
+            { type:'property', name:'朗姆酒馆', icon:'🍺', color:'#8d6e63', price:80,  rent:12, group:'brown' },
+            { type:'chance',   name:'藏宝图', icon:'🗺️', color:'#2980b9' },
+            { type:'property', name:'造船厂', icon:'⛵', color:'#8d6e63', price:100, rent:15, group:'brown' },
+            { type:'fate',     name:'海神',   icon:'🔱', color:'#7b1fa2' },
+            { type:'jail',     name:'鲨笼',   icon:'🦈', color:'#546e7a' },
+            { type:'property', name:'珊瑚礁', icon:'🪸', color:'#00838f', price:120, rent:18, group:'aqua' },
+            { type:'shop',     name:'走私商', icon:'🏴', color:'#e67e22' },
+            { type:'property', name:'灯塔',   icon:'🗼', color:'#00838f', price:140, rent:20, group:'aqua' },
+            { type:'teleport', name:'漩涡',   icon:'🌀', color:'#00acc1' },
+            { type:'property', name:'军火库', icon:'💣', color:'#37474f', price:160, rent:25, group:'iron' },
+            { type:'chance',   name:'藏宝图', icon:'🗺️', color:'#2980b9' },
+            { type:'property', name:'沉船宝藏', icon:'🚢', color:'#37474f', price:180, rent:28, group:'iron' },
+            { type:'tax',      name:'港口税', icon:'💰', color:'#c0392b' },
+            { type:'property', name:'海盗要塞', icon:'🏰', color:'#4e342e', price:250, rent:40, group:'dark' },
+            { type:'property', name:'骷髅王座', icon:'💀', color:'#4e342e', price:280, rent:45, group:'dark' },
+            { type:'fate',     name:'海神',   icon:'🔱', color:'#7b1fa2' },
+            { type:'shop',     name:'走私商', icon:'🏴', color:'#e67e22' },
+        ],
+        chance: [
+            { text:'挖到宝箱！获得 200 金币', icon:'💰', negative:false, fn: p => { p.money += 200; } },
+            { text:'劫掠商船！获得 150 金币', icon:'⚔️', negative:false, fn: p => { p.money += 150; } },
+            { text:'船体维修，支付 80 金币', icon:'🔨', negative:true, fn: p => { p.money -= 80; } },
+            { text:'海警罚款，支付 60 金币', icon:'🚨', negative:true, fn: p => { p.money -= 60; } },
+            { text:'分赃日！每位海盗送你 50 金币', icon:'🤑', negative:false, fn: (p, G) => { G.players.forEach(o => { if(o!==p && !o.bankrupt){ o.money-=50; p.money+=50; }}); } },
+            { text:'顺风直达港口！获得 200 金币', icon:'🌊', negative:false, fn: (p, G) => { p.pos = 0; } },
+            { text:'获得「星盘」×1', icon:'🎲', negative:false, fn: p => { p.items.remoteDice = (p.items.remoteDice||0)+1; } },
+            { text:'桅杆断裂，支付 100 金币', icon:'🔧', negative:true, fn: p => { p.money -= 100; } },
+            { text:'打捞沉船！获得 120 金币', icon:'🚢', negative:false, fn: p => { p.money += 120; } },
+            { text:'被叛徒出卖，损失 80 金币', icon:'🗡️', negative:true, fn: p => { p.money -= 80; } },
+        ],
+        fate: [
+            { text:'被海怪缠住！暂停一回合', icon:'🐙', negative:true, fn: p => { p.skipTurn = true; } },
+            { text:'美人鱼引路！传送到随机岛屿', icon:'🧜', negative:false, fn: (p, G) => { p.pos = Math.floor(Math.random() * 18); } },
+            { text:'发现传说宝藏！获得 300 金币', icon:'👑', negative:false, fn: p => { p.money += 300; } },
+            { text:'地震海啸！随机一座建筑降一级', icon:'🌊', negative:true, fn: (p, G) => { const owned = G.tileStates.filter(t => t.owner !== null); if(owned.length){ const t = owned[Math.floor(Math.random()*owned.length)]; if(t.level>1) t.level--; } } },
+            { text:'逆流而行！退回 3 步', icon:'⏪', negative:true, fn: p => { p.pos = (p.pos - 3 + 18) % 18; } },
+            { text:'北极星指引！获得 200 金币', icon:'⭐', negative:false, fn: p => { p.money += 200; } },
+            { text:'暴风雨来袭！所有海盗支付 50 金币', icon:'⛈️', negative:true, fn: (p, G) => { G.players.forEach(o => { if(!o.bankrupt) o.money -= 50; }); } },
+            { text:'获得「海龟护身符」×1', icon:'🛡️', negative:false, fn: p => { p.items.shield = (p.items.shield||0)+1; } },
+            { text:'获得「加农炮」×1', icon:'💣', negative:false, fn: p => { p.items.bomb = (p.items.bomb||0)+1; } },
+            { text:'被关入鲨笼！暂停一回合', icon:'🦈', negative:true, fn: p => { p.pos = 5; p.inJail = 2; } },
+        ],
+    },
+};
+
+let currentThemeKey = 'food';
+
+function applyTheme(key) {
+    currentThemeKey = key;
+    const theme = THEMES[key];
+    if (!theme) return;
+    TILE_DATA = theme.tiles;
+    CHANCE_CARDS = theme.chance;
+    FATE_CARDS = theme.fate;
+    // Apply CSS colors
+    const root = document.documentElement;
+    root.style.setProperty('--bg-board', theme.colors.board);
+    root.style.setProperty('--bg-felt', theme.colors.felt);
+    root.style.setProperty('--bg-dark', theme.colors.dark);
+}
+
+// ============================================================
+//  GAME STATE
+// ============================================================
+let G = null; // global game state
+
+function newGame(numPlayers) {
+    G = {
+        numPlayers,
+        players: Array.from({length: numPlayers}, (_, i) => ({
+            id: i, name: PLAYER_NAMES[i], money: 1500, pos: 0,
+            items: {}, bankrupt: false, skipTurn: false, inJail: 0,
+            properties: [],
+        })),
+        cur: 0, // current player index
+        round: 1,
+        turnCount: 0,
+        dice: [1, 1],
+        phase: 'roll', // roll | moving | action | items | gameOver
+        tileStates: TILE_DATA.map(() => ({ owner: null, level: 1, barrier: null, priceBoost: 0 })),
+        messages: [],
+        doubleCount: 0,
+    };
+}
+
+function currentPlayer() { return G.players[G.cur]; }
+
+function addMsg(text, type='') {
+    G.messages.push({text, type});
+    const log = $('msgLog');
+    const div = document.createElement('div');
+    div.className = 'msg' + (type ? ' '+type : '');
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    // Keep last 50
+    while(log.children.length > 50) log.removeChild(log.firstChild);
+}
+
+function countAlive() { return G.players.filter(p => !p.bankrupt).length; }
+
+function nextAlive(from) {
+    let idx = from;
+    do { idx = (idx + 1) % G.numPlayers; } while (G.players[idx].bankrupt && idx !== from);
+    return idx;
+}
+
+// ============================================================
+//  RENDERING
+// ============================================================
+function buildBoard() {
+    const grid = $('boardGrid');
+    grid.innerHTML = '';
+
+    TILE_DATA.forEach((td, i) => {
+        const pos = TILES[i];
+        const el = document.createElement('div');
+        el.className = 'tile';
+        el.dataset.idx = i;
+        el.style.gridRow = (pos.r + 1);
+        el.style.gridColumn = (pos.c + 1);
+
+        // Background
+        if (td.type === 'property') {
+            el.style.background = `linear-gradient(135deg, ${td.color}22, ${td.color}44)`;
+            el.style.border = `1px solid ${td.color}66`;
+        } else {
+            el.style.background = `linear-gradient(135deg, ${td.color}33, ${td.color}55)`;
+            el.style.border = `1px solid ${td.color}66`;
+        }
+
+        // Color bar for property groups
+        if (td.type === 'property') {
+            const bar = document.createElement('div');
+            bar.className = 'color-bar';
+            bar.style.background = td.color;
+            el.appendChild(bar);
+        }
+
+        el.innerHTML += `
+            <span class="tile-icon">${td.icon}</span>
+            <span class="tile-name" style="color:#fff">${td.name}</span>
+            ${td.price ? `<span class="tile-price" style="color:#ffd700">$${td.price}</span>` : ''}
+        `;
+
+        el.addEventListener('click', () => showTileInfo(i));
+        grid.appendChild(el);
+    });
+
+    // Center area
+    const center = document.createElement('div');
+    center.className = 'board-center';
+    center.innerHTML = `<div class="center-title">棋盘大亨</div><div class="center-sub">BOARD TYCOON</div>`;
+    grid.appendChild(center);
+}
+
+function renderTokens() {
+    const layer = $('tokensLayer');
+    layer.innerHTML = '';
+    const grid = $('boardGrid');
+    const gridRect = grid.getBoundingClientRect();
+    const wrapRect = $('boardWrapper').getBoundingClientRect();
+
+    G.players.forEach((p, i) => {
+        if (p.bankrupt) return;
+        const tilePos = TILES[p.pos];
+        const tileEl = grid.querySelector(`[data-idx="${p.pos}"]`);
+        if (!tileEl) return;
+        const tileRect = tileEl.getBoundingClientRect();
+
+        // Offset tokens if multiple players on same tile
+        const sameTile = G.players.filter((pp, ii) => !pp.bankrupt && pp.pos === p.pos);
+        const myIdx = sameTile.indexOf(p);
+        const offsetX = sameTile.length > 1 ? (myIdx - (sameTile.length-1)/2) * 12 : 0;
+
+        const token = document.createElement('div');
+        token.className = 'token' + (i === G.cur ? ' current-token' : '');
+        token.style.background = PLAYER_RAW[i];
+        token.style.left = (tileRect.left - wrapRect.left + tileRect.width/2 + offsetX) + 'px';
+        token.style.top = (tileRect.top - wrapRect.top + tileRect.height/2) + 'px';
+        token.textContent = (i + 1);
+        layer.appendChild(token);
+    });
+}
+
+function renderPlayerTabs() {
+    const tabs = $('playerTabs');
+    tabs.innerHTML = '';
+    G.players.forEach((p, i) => {
+        const tab = document.createElement('div');
+        tab.className = 'p-tab' + (i === G.cur ? ' active' : '') + (p.bankrupt ? ' bankrupt' : '');
+        tab.style.borderTop = `3px solid ${PLAYER_RAW[i]}`;
+        tab.innerHTML = `
+            <span class="tab-name">${p.name}</span>
+            <span class="tab-money">${p.bankrupt ? '破产' : '$'+p.money}</span>
+        `;
+        tabs.appendChild(tab);
+    });
+}
+
+function renderDice() {
+    ['die1','die2'].forEach((id, di) => {
+        const die = $(id);
+        const val = G.dice[di];
+        const dots = [
+            [0,0,0, 0,0,0, 0,0,0],
+            [0,0,0, 0,1,0, 0,0,0],
+            [0,0,1, 0,0,0, 1,0,0],
+            [1,0,0, 0,1,0, 0,0,1],
+            [1,0,1, 0,0,0, 1,0,1],
+            [1,0,1, 0,1,0, 1,0,1],
+            [1,0,1, 1,0,1, 1,0,1],
+        ][val] || [0,0,0,0,0,0,0,0,0];
+        die.innerHTML = dots.map(on => `<div class="dot-space"><div class="dot${on?' on':''}"></div></div>`).join('');
+    });
+}
+
+function renderActions() {
+    const bar = $('actionBar');
+    bar.innerHTML = '';
+    const p = currentPlayer();
+    if (!p || p.bankrupt || G.phase === 'moving' || G.phase === 'gameOver') return;
+
+    if (G.phase === 'roll') {
+        if (p.skipTurn) {
+            const btn = makeBtn('跳过回合', 'secondary', () => { p.skipTurn = false; addMsg(`${p.name} 跳过了回合`, ''); endTurn(); });
+            bar.appendChild(btn);
+            return;
+        }
+        if (p.inJail > 0) {
+            const btn = makeBtn(`出狱费 $100`, 'danger', () => {
+                if (p.money >= 100) { p.money -= 100; p.inJail = 0; addMsg(`${p.name} 支付了出狱费`, 'bad'); renderAll(); }
+                else addMsg('金币不足！', 'bad');
+            });
+            bar.appendChild(btn);
+        }
+        const rollBtn = makeBtn(p.items.remoteDice > 0 ? '🎲 使用遥控骰子' : '🎲 掷骰子', 'primary', () => rollDice());
+        bar.appendChild(rollBtn);
+
+        // Item button
+        if (Object.values(p.items).some(v => v > 0)) {
+            const itemBtn = makeBtn('🎒 道具', 'info', () => showItemPanel());
+            bar.appendChild(itemBtn);
+        }
+    }
+}
+
+function makeBtn(text, cls, handler) {
+    const btn = document.createElement('button');
+    btn.className = 'act-btn ' + cls;
+    btn.textContent = text;
+    btn.addEventListener('click', () => { SFX.click(); handler(); });
+    return btn;
+}
+
+function updateTileOverlays() {
+    document.querySelectorAll('.tile').forEach(el => {
+        const idx = parseInt(el.dataset.idx);
+        const ts = G.tileStates[idx];
+        const td = TILE_DATA[idx];
+
+        // Remove old overlays
+        el.querySelectorAll('.owner-dot, .tile-level, .has-barrier').forEach(c => c.remove());
+        el.classList.remove('has-barrier');
+
+        if (td.type === 'property' && ts.owner !== null) {
+            const dot = document.createElement('div');
+            dot.className = 'owner-dot';
+            dot.style.background = PLAYER_RAW[ts.owner];
+            el.appendChild(dot);
+            if (ts.level > 1) {
+                const lv = document.createElement('div');
+                lv.className = 'tile-level';
+                lv.textContent = '★'.repeat(Math.min(ts.level - 1, 3));
+                el.appendChild(lv);
+            }
+        }
+        if (ts.barrier !== null) {
+            el.classList.add('has-barrier');
+        }
+    });
+}
+
+function highlightActiveTile() {
+    document.querySelectorAll('.tile').forEach(el => el.classList.remove('active-tile'));
+    const p = currentPlayer();
+    if (p) {
+        const tile = document.querySelector(`.tile[data-idx="${p.pos}"]`);
+        if (tile) tile.classList.add('active-tile');
+    }
+}
+
+function renderAll() {
+    renderTokens();
+    renderPlayerTabs();
+    renderDice();
+    renderActions();
+    updateTileOverlays();
+    highlightActiveTile();
+    $('roundInfo').textContent = `第 ${G.round} 回合`;
+}
+
+// ============================================================
+//  DICE
+// ============================================================
+async function rollDice(forceValues) {
+    if (G.phase !== 'roll') return;
+    G.phase = 'moving';
+
+    const p = currentPlayer();
+
+    // Use remote dice if selected
+    if (forceValues) {
+        G.dice = forceValues;
+        p.items.remoteDice = Math.max(0, (p.items.remoteDice||0) - 1);
+    } else {
+        // Rolling animation
+        SFX.diceRoll();
+        const die1 = $('die1'), die2 = $('die2');
+        die1.classList.add('rolling'); die2.classList.add('rolling');
+        renderActions(); // hide buttons
+
+        for (let i = 0; i < 12; i++) {
+            G.dice = [randInt(1,6), randInt(1,6)];
+            renderDice();
+            await delay(60);
+        }
+        die1.classList.remove('rolling'); die2.classList.remove('rolling');
+        popDice(); SFX.diceResult();
+    }
+
+    const d1 = G.dice[0], d2 = G.dice[1];
+    const total = d1 + d2;
+    const isDouble = d1 === d2;
+
+    addMsg(`${p.name} 掷出了 ${d1}+${d2}=${total}${isDouble ? ' (双数！)' : ''}`, 'highlight');
+    if (isDouble) SFX.chime();
+    renderDice();
+
+    // Check for jail
+    if (p.inJail > 0) {
+        if (isDouble) {
+            p.inJail = 0;
+            addMsg(`${p.name} 掷出双数，成功越狱！`, 'good');
+            SFX.chime();
+        } else {
+            p.inJail--;
+            if (p.inJail <= 0) {
+                p.inJail = 0;
+                addMsg(`${p.name} 刑满释放`, '');
+            } else {
+                addMsg(`${p.name} 未能越狱，还需等待 ${p.inJail} 回合`, 'bad');
+                SFX.jail();
+                G.phase = 'roll';
+                endTurn();
+                return;
+            }
+        }
+    }
+
+    if (isDouble) G.doubleCount++;
+    else G.doubleCount = 0;
+
+    // Three doubles = jail
+    if (G.doubleCount >= 3) {
+        addMsg(`${p.name} 连续三次双数，进监狱！`, 'bad');
+        p.pos = 5;
+        p.inJail = 2;
+        G.doubleCount = 0;
+        renderAll();
+        await delay(800);
+        G.phase = 'roll';
+        endTurn();
+        return;
+    }
+
+    // Move
+    await movePlayer(p, total);
+
+    // Resolve tile
+    await resolveTile(p);
+
+    // Double = roll again (skip endTurn, same player rolls)
+    if (isDouble && G.doubleCount > 0 && G.doubleCount < 3 && !p.bankrupt) {
+        G.phase = 'roll';
+        addMsg(`${p.name} 掷出双数，可以再掷一次！`, 'highlight');
+        renderAll();
+        return; // ← same player keeps rolling, don't advance turn
+    }
+    // Not a double (or 3rd double = jail), advance to next player
+    G.phase = 'roll';
+    endTurn();
+}
+
+async function movePlayer(p, steps) {
+    const oldPos = p.pos;
+    for (let i = 0; i < steps; i++) {
+        p.pos = (p.pos + 1) % TILE_DATA.length;
+        SFX.step();
+        pulseTileLand(p.pos);
+        // Check passed start
+        if (p.pos === 0 && oldPos !== 0) {
+            p.money += 200;
+            addMsg(`${p.name} 经过起点，获得 $200`, 'good');
+            spawnFloatingNumber(0, '+$200', 'gain');
+            SFX.chime();
+        }
+        renderAll();
+        await delay(200);
+    }
+    // Final landing emphasis
+    pulseTileLand(p.pos);
+}
+
+// ============================================================
+//  TILE RESOLUTION
+// ============================================================
+async function resolveTile(p) {
+    const idx = p.pos;
+    const td = TILE_DATA[idx];
+    const ts = G.tileStates[idx];
+
+    // Check barrier
+    if (ts.barrier !== null && ts.barrier !== p.id) {
+        addMsg(`${p.name} 撞上了 ${PLAYER_NAMES[ts.barrier]} 的路障！停止前进`, 'bad');
+        SFX.buzz(); boardShake();
+        spawnFloatingNumber(idx, '路障!', 'loss');
+        ts.barrier = null; // barrier consumed
+        updateTileOverlays();
+        return;
+    }
+    if (ts.barrier === p.id) {
+        // own barrier, remove it
+        ts.barrier = null;
+    }
+
+    switch (td.type) {
+        case 'start':
+            // Already handled in movement
+            break;
+        case 'property':
+            await resolveProperty(p, idx);
+            break;
+        case 'chance':
+            SFX.cardDraw();
+            await resolveCard(p, CHANCE_CARDS, '机会');
+            break;
+        case 'fate':
+            SFX.cardDraw();
+            await resolveCard(p, FATE_CARDS, '命运');
+            break;
+        case 'jail':
+            addMsg(`${p.name} 只是路过监狱`, '');
+            break;
+        case 'tax':
+            const tax = Math.max(50, Math.floor(p.money * 0.15));
+            p.money -= tax;
+            addMsg(`${p.name} 缴纳了 $${tax} 税款`, 'bad');
+            SFX.buzz(); boardShake();
+            spawnFloatingNumber(idx, `-$${tax}`, 'loss');
+            break;
+        case 'shop':
+            SFX.click();
+            await showShop(p);
+            break;
+        case 'teleport':
+            const dest = randInt(0, TILE_DATA.length - 1);
+            addMsg(`${p.name} 被传送到了「${TILE_DATA[dest].name}」！`, 'highlight');
+            SFX.teleport(); screenFlash('rgba(0,172,193,0.2)');
+            p.pos = dest;
+            renderAll();
+            await delay(500);
+            await resolveTile(p); // resolve destination
+            break;
+    }
+    renderAll();
+}
+
+async function resolveProperty(p, idx) {
+    const td = TILE_DATA[idx];
+    const ts = G.tileStates[idx];
+
+    if (ts.owner === null) {
+        // Unowned - offer to buy
+        if (p.money >= td.price) {
+            await showBuyProperty(p, idx);
+            return;
+        } else {
+            addMsg(`${p.name} 路过「${td.name}」，但买不起`, '');
+        }
+    } else if (ts.owner === p.id) {
+        // Own property - offer upgrade
+        if (ts.level < 4 && p.money >= Math.floor(td.price * 0.5 * ts.level)) {
+            await showUpgradeProperty(p, idx);
+            return;
+        } else {
+            addMsg(`${p.name} 回到了自己的「${td.name}」`, '');
+        }
+    } else {
+        // Someone else's property - pay rent
+        const owner = G.players[ts.owner];
+        if (owner.bankrupt) return;
+        let rent = td.rent * ts.level;
+        if (ts.priceBoost > 0) { rent *= 2; }
+        p.money -= rent;
+        owner.money += rent;
+        addMsg(`${p.name} 向 ${owner.name} 支付了 $${rent} 租金`, 'bad');
+        SFX.rent();
+        spawnFloatingNumber(idx, `-$${rent}`, 'loss');
+        screenFlash('rgba(231,76,60,0.1)');
+    }
+    checkBankrupt(p);
+}
+
+async function resolveCard(p, deck, typeName) {
+    const card = deck[randInt(0, deck.length - 1)];
+    await showCardModal(p, card, typeName);
+}
+
+function checkBankrupt(p) {
+    if (p.money <= 0) {
+        p.money = 0;
+        p.bankrupt = true;
+        addMsg(`💀 ${p.name} 破产了！`, 'bad');
+        SFX.buzz(); boardShake();
+        // Release all properties
+        G.tileStates.forEach((ts, i) => {
+            if (ts.owner === p.id) { ts.owner = null; ts.level = 1; ts.priceBoost = 0; }
+        });
+        renderAll();
+        if (countAlive() <= 1) {
+            G.phase = 'gameOver';
+            const winner = G.players.find(pp => !pp.bankrupt);
+            showGameOver(winner);
+        }
+    }
+}
+
+// ============================================================
+//  TURN MANAGEMENT
+// ============================================================
+function endTurn() {
+    if (G.phase === 'gameOver') return;
+
+    G.turnCount++;
+    const prevCur = G.cur;
+    G.cur = nextAlive(G.cur);
+    // Round increments when turn cycles back (wraps around)
+    if (G.cur <= prevCur) G.round++;
+
+    // Price boost decay - once per player turn change
+    G.tileStates.forEach(ts => { if(ts.priceBoost > 0) ts.priceBoost--; });
+
+    G.phase = 'roll';
+    G.doubleCount = 0;
+
+    const cp = currentPlayer();
+    addMsg(`—— ${cp.name} 的回合 ——`, 'highlight');
+    SFX.turnChange();
+    pulsePlayerTab(G.cur);
+    renderAll();
+}
+
+// ============================================================
+//  MODALS
+// ============================================================
+function showModal(html) {
+    $('modalCard').innerHTML = html;
+    $('modalBg').classList.add('show');
+}
+function hideModal() { $('modalBg').classList.remove('show'); haptic(10); }
+
+function showTileInfo(idx) {
+    const td = TILE_DATA[idx];
+    const ts = G.tileStates[idx];
+    if (td.type !== 'property') return;
+
+    const ownerName = ts.owner !== null ? G.players[ts.owner].name : '无';
+    const rentNow = td.rent * ts.level * (ts.priceBoost > 0 ? 2 : 1);
+    showModal(`
+        <div class="modal-icon">${td.icon}</div>
+        <div class="modal-title">${td.name}</div>
+        <div class="property-detail">
+            <div class="pd-row"><span class="pd-label">所有者</span><span class="pd-value" style="color:${ts.owner!==null?PLAYER_RAW[ts.owner]:'#999'}">${ownerName}</span></div>
+            <div class="pd-row"><span class="pd-label">等级</span><span class="pd-value">${'★'.repeat(ts.level)}${'☆'.repeat(4-ts.level)}</span></div>
+            <div class="pd-row"><span class="pd-label">购买价</span><span class="pd-value">$${td.price}</span></div>
+            <div class="pd-row"><span class="pd-label">当前租金</span><span class="pd-value" style="color:#e74c3c">$${rentNow}</span></div>
+        </div>
+        <div class="modal-btns">
+            <button class="modal-btn skip" onclick="hideModal()">关闭</button>
+        </div>
+    `);
+}
+
+function showBuyProperty(p, idx) {
+    const td = TILE_DATA[idx];
+    return new Promise(resolve => {
+        showModal(`
+            <div class="modal-icon">${td.icon}</div>
+            <div class="modal-title">${td.name}</div>
+            <div class="property-detail">
+                <div class="pd-row"><span class="pd-label">购买价</span><span class="pd-value">$${td.price}</span></div>
+                <div class="pd-row"><span class="pd-label">基础租金</span><span class="pd-value">$${td.rent}</span></div>
+                <div class="pd-row"><span class="pd-label">你的金币</span><span class="pd-value" style="color:var(--prop-green)">$${p.money}</span></div>
+            </div>
+            <div class="modal-btns">
+                <button class="modal-btn buy" id="modalBuy">购买</button>
+                <button class="modal-btn skip" id="modalSkip">跳过</button>
+            </div>
+        `);
+        $('modalBuy').onclick = () => {
+            p.money -= td.price;
+            G.tileStates[idx].owner = p.id;
+            addMsg(`${p.name} 购买了「${td.name}」！`, 'good');
+            SFX.buy(); spawnTileSparkle(idx);
+            spawnFloatingNumber(idx, `-$${td.price}`, 'loss');
+            hideModal(); renderAll(); resolve();
+        };
+        $('modalSkip').onclick = () => {
+            addMsg(`${p.name} 跳过了购买「${td.name}」`, '');
+            hideModal(); renderAll(); resolve();
+        };
+    });
+}
+
+function showUpgradeProperty(p, idx) {
+    const td = TILE_DATA[idx];
+    const ts = G.tileStates[idx];
+    const cost = Math.floor(td.price * 0.5 * ts.level);
+    return new Promise(resolve => {
+        showModal(`
+            <div class="modal-icon">${td.icon}</div>
+            <div class="modal-title">升级 ${td.name}？</div>
+            <div class="property-detail">
+                <div class="pd-row"><span class="pd-label">当前等级</span><span class="pd-value">${'★'.repeat(ts.level)}</span></div>
+                <div class="pd-row"><span class="pd-label">升级费用</span><span class="pd-value" style="color:#e74c3c">$${cost}</span></div>
+                <div class="pd-row"><span class="pd-label">升级后租金</span><span class="pd-value" style="color:var(--prop-green)">$${td.rent*(ts.level+1)}</span></div>
+                <div class="pd-row"><span class="pd-label">你的金币</span><span class="pd-value">$${p.money}</span></div>
+            </div>
+            <div class="modal-btns">
+                <button class="modal-btn upgrade" id="modalUpgrade" ${p.money<cost?'disabled style="opacity:0.4"':''}>升级</button>
+                <button class="modal-btn skip" id="modalSkip2">跳过</button>
+            </div>
+        `);
+        $('modalUpgrade').onclick = () => {
+            if (p.money < cost) return;
+            p.money -= cost;
+            ts.level++;
+            addMsg(`${p.name} 升级了「${td.name}」到 ${'★'.repeat(ts.level)}！`, 'good');
+            SFX.upgrade(); spawnTileSparkle(idx);
+            hideModal(); renderAll(); resolve();
+        };
+        $('modalSkip2').onclick = () => { hideModal(); renderAll(); resolve(); };
+    });
+}
+
+function showCardModal(p, card, typeName) {
+    // Shield check - use the negative flag
+    if (card.negative && (p.items.shield || 0) > 0) {
+        p.items.shield--;
+        return new Promise(resolve => {
+            showModal(`
+                <div class="modal-icon">🛡️</div>
+                <div class="modal-title">${typeName}卡</div>
+                <div class="modal-body">
+                    <p style="margin-bottom:8px;opacity:0.6">${card.icon} ${card.text}</p>
+                    <p style="font-weight:700;color:var(--prop-green)">护盾发动！抵消了负面效果</p>
+                </div>
+                <div class="modal-btns">
+                    <button class="modal-btn confirm" id="modalShieldOk">好的</button>
+                </div>
+            `);
+            $('modalShieldOk').onclick = () => { hideModal(); renderAll(); resolve(); };
+        });
+    }
+
+    return new Promise(resolve => {
+        showModal(`
+            <div class="modal-icon">${card.icon}</div>
+            <div class="modal-title">${typeName}卡</div>
+            <div class="modal-body">${card.text}</div>
+            <div class="modal-btns">
+                <button class="modal-btn confirm" id="modalCardOk">确认</button>
+            </div>
+        `);
+        $('modalCardOk').onclick = () => {
+            card.fn(p, G);
+            // Check bankruptcy for ALL players (cards can affect others)
+            G.players.forEach(pp => checkBankrupt(pp));
+            if (card.negative) { SFX.buzz(); screenFlash('rgba(231,76,60,0.12)'); }
+            else { SFX.chime(); screenFlash('rgba(46,204,113,0.12)'); }
+            hideModal(); renderAll(); resolve();
+        };
+    });
+}
+
+// ============================================================
+//  SHOP
+// ============================================================
+function showShop(p) {
+    return new Promise(resolve => {
+        function renderShopView() {
+            let itemsHtml = SHOP_ITEMS.map(item => {
+                const canAfford = p.money >= item.price;
+                return `<div class="shop-item ${canAfford?'':'cant-afford'}" data-item="${item.id}">
+                    <div class="si-icon">${item.icon}</div>
+                    <div class="si-name">${item.name}</div>
+                    <div class="si-price">$${item.price}</div>
+                    <div style="font-size:0.55rem;color:#666;margin-top:3px">${item.desc}</div>
+                </div>`;
+            }).join('');
+
+            showModal(`
+                <div class="modal-icon">🏪</div>
+                <div class="modal-title">道具商店</div>
+                <div class="modal-body">你的金币: <strong style="color:var(--gold)">$${p.money}</strong></div>
+                <div class="shop-grid">${itemsHtml}</div>
+                <div class="modal-btns" style="margin-top:12px">
+                    <button class="modal-btn skip" id="shopClose">离开商店</button>
+                </div>
+            `);
+
+            document.querySelectorAll('.shop-item').forEach(el => {
+                el.onclick = () => {
+                    const itemId = el.dataset.item;
+                    const item = SHOP_ITEMS.find(i => i.id === itemId);
+                    if (!item || p.money < item.price) return;
+                    p.money -= item.price;
+                    p.items[itemId] = (p.items[itemId] || 0) + 1;
+                    addMsg(`${p.name} 购买了「${item.name}」`, 'good');
+                    SFX.buy();
+                    renderAll();
+                    renderShopView(); // refresh shop
+                };
+            });
+            $('shopClose').onclick = () => { hideModal(); renderAll(); resolve(); };
+        }
+        renderShopView();
+    });
+}
+
+// ============================================================
+//  ITEMS
+// ============================================================
+function showItemPanel() {
+    const p = currentPlayer();
+    const ownedItems = SHOP_ITEMS.filter(item => (p.items[item.id] || 0) > 0);
+
+    if (ownedItems.length === 0) {
+        addMsg('没有可用道具', '');
+        return;
+    }
+
+    let itemsHtml = ownedItems.map(item => `
+        <div class="item-card" data-item="${item.id}">
+            <div class="ic-icon">${item.icon}</div>
+            <div class="ic-name">${item.name}</div>
+            <div class="ic-count">×${p.items[item.id]}</div>
+        </div>
+    `).join('');
+
+    showModal(`
+        <div class="modal-icon">🎒</div>
+        <div class="modal-title">我的道具</div>
+        <div class="item-grid">${itemsHtml}</div>
+        <div class="modal-btns" style="margin-top:12px">
+            <button class="modal-btn skip" id="itemClose">关闭</button>
+        </div>
+    `);
+
+    document.querySelectorAll('.item-card').forEach(el => {
+        el.onclick = () => useItem(el.dataset.item);
+    });
+    $('itemClose').onclick = () => { hideModal(); };
+}
+
+function useItem(itemId) {
+    const p = currentPlayer();
+    if ((p.items[itemId] || 0) <= 0) return;
+
+    switch (itemId) {
+        case 'barrier':
+            p.items.barrier--;
+            G.tileStates[p.pos].barrier = p.id;
+            addMsg(`${p.name} 在「${TILE_DATA[p.pos].name}」放置了路障`, 'highlight');
+            hideModal(); renderAll();
+            break;
+
+        case 'remoteDice':
+            hideModal();
+            showRemoteDice(p);
+            break;
+
+        case 'priceCard':
+            // Show owned properties to boost
+            showPriceCardTarget(p);
+            break;
+
+        case 'bomb':
+            showBombTarget(p);
+            break;
+
+        case 'shield':
+            // Shield is passive, no active use needed
+            addMsg('护盾是被动道具，遇到负面卡时自动使用', '');
+            break;
+    }
+}
+
+function showRemoteDice(p) {
+    let selected = 3;
+    const render = () => {
+        showModal(`
+            <div class="modal-icon">🎲</div>
+            <div class="modal-title">选择骰子点数</div>
+            <div class="modal-body">选择你想要的总点数 (2-12)</div>
+            <div class="dice-pick-row">
+                ${[2,3,4,5,6,7,8,9,10,11,12].map(n => `
+                    <button class="dice-pick-btn ${n===selected?'selected':''}" data-val="${n}">${n}</button>
+                `).join('')}
+            </div>
+            <div class="modal-btns">
+                <button class="modal-btn confirm" id="diceConfirm">确认掷骰</button>
+                <button class="modal-btn skip" id="diceCancel">取消</button>
+            </div>
+        `);
+        document.querySelectorAll('.dice-pick-btn').forEach(btn => {
+            btn.onclick = () => {
+                selected = parseInt(btn.dataset.val);
+                render();
+            };
+        });
+        $('diceConfirm').onclick = () => {
+            // Convert total to two dice values
+            let d1 = Math.min(6, Math.max(1, selected - randInt(1,6)));
+            let d2 = selected - d1;
+            if (d2 < 1) { d2 = 1; d1 = selected - 1; }
+            if (d2 > 6) { d2 = 6; d1 = selected - 6; }
+            if (d1 < 1) d1 = 1;
+            hideModal();
+            rollDice([d1, d2]);
+        };
+        $('diceCancel').onclick = () => { hideModal(); };
+    };
+    render();
+}
+
+function showPriceCardTarget(p) {
+    const myProps = G.tileStates.map((ts, i) => ({ts, i, td: TILE_DATA[i]}))
+        .filter(x => x.ts.owner === p.id && x.td.type === 'property');
+
+    if (myProps.length === 0) { addMsg('你没有地产可以涨价', 'bad'); return; }
+
+    let html = myProps.map(x => `
+        <div class="item-card" data-idx="${x.i}" style="width:100px">
+            <div class="ic-icon">${x.td.icon}</div>
+            <div class="ic-name">${x.td.name}</div>
+            <div class="ic-count">租金 $${x.td.rent * x.ts.level} → $${x.td.rent * x.ts.level * 2}</div>
+        </div>
+    `).join('');
+
+    showModal(`
+        <div class="modal-icon">💹</div>
+        <div class="modal-title">选择涨价目标</div>
+        <div class="item-grid">${html}</div>
+        <div class="modal-btns" style="margin-top:12px">
+            <button class="modal-btn skip" id="boostCancel">取消</button>
+        </div>
+    `);
+
+    document.querySelectorAll('.item-card[data-idx]').forEach(el => {
+        el.onclick = () => {
+            const idx = parseInt(el.dataset.idx);
+            G.tileStates[idx].priceBoost = 3;
+            p.items.priceCard--;
+            addMsg(`${p.name} 对「${TILE_DATA[idx].name}」使用了涨价卡！租金翻倍`, 'highlight');
+            hideModal(); renderAll();
+        };
+    });
+    $('boostCancel').onclick = () => { hideModal(); };
+}
+
+function showBombTarget(p) {
+    const targets = G.tileStates.map((ts, i) => ({ts, i, td: TILE_DATA[i]}))
+        .filter(x => x.td.type === 'property' && x.ts.owner !== null && x.ts.owner !== p.id);
+
+    if (targets.length === 0) { addMsg('没有可炸的目标', 'bad'); return; }
+
+    let html = targets.map(x => `
+        <div class="item-card" data-idx="${x.i}" style="width:100px">
+            <div class="ic-icon">${x.td.icon}</div>
+            <div class="ic-name">${x.td.name}</div>
+            <div class="ic-count" style="color:${PLAYER_RAW[x.ts.owner]}">${G.players[x.ts.owner].name} 的</div>
+        </div>
+    `).join('');
+
+    showModal(`
+        <div class="modal-icon">💣</div>
+        <div class="modal-title">选择轰炸目标</div>
+        <div class="item-grid">${html}</div>
+        <div class="modal-btns" style="margin-top:12px">
+            <button class="modal-btn skip" id="bombCancel">取消</button>
+        </div>
+    `);
+
+    document.querySelectorAll('.item-card[data-idx]').forEach(el => {
+        el.onclick = () => {
+            const idx = parseInt(el.dataset.idx);
+            G.tileStates[idx].level = 1;
+            G.tileStates[idx].priceBoost = 0;
+            p.items.bomb--;
+            addMsg(`💣 ${p.name} 炸毁了「${TILE_DATA[idx].name}」的建筑！`, 'highlight');
+            SFX.bomb(); boardShake(); spawnTileSparkle(idx);
+            hideModal(); renderAll();
+        };
+    });
+    $('bombCancel').onclick = () => { hideModal(); };
+}
+
+// ============================================================
+//  GAME OVER
+// ============================================================
+function showGameOver(winner) {
+    // Calculate total assets: money + owned property values
+    let assetValue = winner.money;
+    G.tileStates.forEach((ts, i) => {
+        if (ts.owner === winner.id && TILE_DATA[i].type === 'property') {
+            assetValue += TILE_DATA[i].price * ts.level;
+        }
+    });
+    $('winnerLabel').textContent = `${winner.name} 获胜！`;
+    $('winnerSub').textContent = `总资产: $${assetValue}`;
+    $('gameoverScreen').classList.add('show');
+    SFX.victory();
+    spawnConfetti(80);
+}
+
+// ============================================================
+//  INITIALIZATION
+// ============================================================
+let selectedPlayers = 3;
+let selectedTheme = 'food';
+
+// Player count selection
+document.querySelectorAll('.player-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.player-opt').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedPlayers = parseInt(btn.dataset.n);
+    });
+});
+
+// Theme selection
+document.querySelectorAll('.theme-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-opt').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedTheme = btn.dataset.theme;
+        // Preview theme colors on title screen
+        const theme = THEMES[selectedTheme];
+        document.documentElement.style.setProperty('--bg-board', theme.colors.board);
+        document.documentElement.style.setProperty('--bg-felt', theme.colors.felt);
+        document.documentElement.style.setProperty('--bg-dark', theme.colors.dark);
+        SFX.click();
+    });
+});
+
+// Start game
+$('btnStart').addEventListener('click', () => {
+    applyTheme(selectedTheme);
+    $('titleScreen').classList.add('hidden');
+    newGame(selectedPlayers);
+    buildBoard();
+    const themeName = THEMES[selectedTheme].name;
+    addMsg(`🗺️ 当前地图: ${themeName}`, 'highlight');
+    addMsg('游戏开始！每位玩家获得 $1500', 'highlight');
+    addMsg(`${currentPlayer().name} 的回合`, 'highlight');
+    renderAll();
+});
+
+// Resize handler for tokens
+window.addEventListener('resize', () => { if(G) renderTokens(); });
+window.addEventListener('orientationchange', () => { setTimeout(() => { if(G) renderTokens(); }, 300); });
+
+// Prevent zoom on double tap
+document.addEventListener('touchstart', e => {
+    if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+let lastTap = 0;
+document.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - lastTap < 300) e.preventDefault();
+    lastTap = now;
+}, false);
+
+// iOS audio unlock — first touch creates AudioContext
+document.addEventListener('touchstart', function unlockAudio() {
+    ensureAudio();
+    document.removeEventListener('touchstart', unlockAudio);
+}, { once: true });
+
+// Modal swipe-down to dismiss (touch gesture)
+(function() {
+    const card = $('modalCard');
+    let startY = 0, dist = 0, dragging = false;
+    card.addEventListener('touchstart', e => {
+        if (card.scrollTop > 0) return; // only if scrolled to top
+        startY = e.touches[0].clientY;
+        dragging = true; dist = 0;
+    }, { passive: true });
+    card.addEventListener('touchmove', e => {
+        if (!dragging) return;
+        dist = e.touches[0].clientY - startY;
+        if (dist > 0) {
+            card.style.transform = `translateY(${dist}px)`;
+            card.style.transition = 'none';
+        }
+    }, { passive: true });
+    card.addEventListener('touchend', () => {
+        if (!dragging) return;
+        dragging = false;
+        card.style.transition = '';
+        if (dist > 100) {
+            hideModal();
+        }
+        card.style.transform = '';
+        dist = 0;
+    });
+})();
+
+// Prevent pull-to-refresh on game area
+document.body.addEventListener('touchmove', e => {
+    if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+</script>
+</body>
+</html>

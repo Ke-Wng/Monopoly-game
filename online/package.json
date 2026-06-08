@@ -1,0 +1,13 @@
+{
+  "name": "board-tycoon-online",
+  "version": "1.0.0",
+  "description": "Board Tycoon Online - Multiplayer Monopoly H5 Game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ws": "^8.18.0"
+  }
+}
