@@ -107,8 +107,8 @@
         .board-wrapper { flex-shrink: 0; padding: 6px 4px; display: flex; justify-content: center; align-items: center;
             background: radial-gradient(ellipse at center, var(--bg-felt) 0%, var(--bg-board) 60%, #1a3d0e 100%);
             position: relative; box-shadow: inset 0 0 60px rgba(0,0,0,0.4); }
-        .board-grid { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr);
-            gap: 2px; width: min(calc(100vw - 12px), 420px); max-width: 100%; aspect-ratio: 6/5; }
+        .board-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(5, 1fr);
+            gap: 2px; width: min(calc(100vw - 12px), 450px); max-width: 100%; aspect-ratio: 7/5; }
         .tile { position: relative; border-radius: var(--radius-sm);
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             font-size: 0.6rem; padding: 2px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
@@ -127,7 +127,7 @@
         .tile.has-barrier::after { content: ''; position: absolute; inset: 0;
             background: repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,152,0,0.3) 3px, rgba(255,152,0,0.3) 6px);
             border-radius: var(--radius-sm); pointer-events: none; }
-        .board-center { grid-column: 2/6; grid-row: 2/5; display: flex; flex-direction: column;
+        .board-center { grid-column: 2/7; grid-row: 2/5; display: flex; flex-direction: column;
             align-items: center; justify-content: center; background: rgba(0,0,0,0.15);
             border-radius: var(--radius-md); padding: 8px; color: var(--text-light); }
         .center-title { font-family: 'ZCOOL KuaiLe', cursive; font-size: 1.1rem; color: var(--gold);
@@ -518,19 +518,36 @@ function handleMessage(msg) {
                 // First state — init board
                 G = msg.state;
                 shopItems = msg.shopItems;
-                initTheme(G.themeKey);
+                tileData = G.themeTiles;  // Use server-provided tile data
+                const colors = G.themeColors || {board:'#2d5016',felt:'#3a6b24',dark:'#1a0e08'};
+                document.documentElement.style.setProperty('--bg-board', colors.board);
+                document.documentElement.style.setProperty('--bg-felt', colors.felt);
+                document.documentElement.style.setProperty('--bg-dark', colors.dark);
                 $('lobbyScreen').classList.add('hidden');
                 buildBoard();
                 renderAll();
-                playEvents(msg.events);
+                // Process events
+                if (msg.events) {
+                    msg.events.forEach(ev => {
+                        if (ev.t === 'msg') addMsgLocal(ev.text, ev.type);
+                    });
+                    playEvents(msg.events);
+                }
+                checkGameOver();
                 break;
             }
-            const oldG = G;
             G = msg.state;
             shopItems = msg.shopItems;
-            playEvents(msg.events);
+            // Process events
+            if (msg.events) {
+                msg.events.forEach(ev => {
+                    if (ev.t === 'msg') addMsgLocal(ev.text, ev.type);
+                });
+                playEvents(msg.events);
+            }
             renderAll();
             handlePending();
+            checkGameOver();
             break;
     }
 }
@@ -589,52 +606,11 @@ function renderLobby(data) {
 //  THEME & BOARD INIT
 // ============================================================
 const TILES = [
-    {r:4,c:5},{r:4,c:4},{r:4,c:3},{r:4,c:2},{r:4,c:1},
+    {r:4,c:6},{r:4,c:5},{r:4,c:4},{r:4,c:3},{r:4,c:2},{r:4,c:1},
     {r:4,c:0},{r:3,c:0},{r:2,c:0},{r:1,c:0},
-    {r:0,c:0},{r:0,c:1},{r:0,c:2},{r:0,c:3},{r:0,c:4},{r:0,c:5},
-    {r:1,c:5},{r:2,c:5},{r:3,c:5},
+    {r:0,c:0},{r:0,c:1},{r:0,c:2},{r:0,c:3},{r:0,c:4},{r:0,c:5},{r:0,c:6},
+    {r:1,c:6},{r:2,c:6},{r:3,c:6},
 ];
-
-const THEME_TILES = {
-    food: [
-        {type:'start',name:'起点',icon:'🏁',color:'#f9a825'},
-        {type:'property',name:'咖啡馆',icon:'☕',color:'#e67e22',price:80,rent:12,group:'orange'},
-        {type:'chance',name:'机会',icon:'❓',color:'#2980b9'},
-        {type:'property',name:'面包店',icon:'🍞',color:'#e67e22',price:100,rent:15,group:'orange'},
-        {type:'fate',name:'命运',icon:'🔮',color:'#8e44ad'},
-        {type:'jail',name:'监狱',icon:'🔒',color:'#546e7a'},
-        {type:'property',name:'书店',icon:'📚',color:'#27ae60',price:120,rent:18,group:'green'},
-        {type:'shop',name:'商店',icon:'🏪',color:'#e67e22'},
-        {type:'property',name:'花店',icon:'🌸',color:'#27ae60',price:140,rent:20,group:'green'},
-        {type:'teleport',name:'传送门',icon:'🌀',color:'#00acc1'},
-        {type:'property',name:'餐厅',icon:'🍽️',color:'#2980b9',price:160,rent:25,group:'blue'},
-        {type:'chance',name:'机会',icon:'❓',color:'#2980b9'},
-        {type:'property',name:'影院',icon:'🎬',color:'#2980b9',price:180,rent:28,group:'blue'},
-        {type:'tax',name:'税务',icon:'💰',color:'#c0392b'},
-        {type:'property',name:'酒店',icon:'🏨',color:'#8e44ad',price:250,rent:40,group:'purple'},
-        {type:'property',name:'商场',icon:'🏬',color:'#8e44ad',price:280,rent:45,group:'purple'},
-        {type:'fate',name:'命运',icon:'🔮',color:'#8e44ad'},
-        {type:'shop',name:'商店',icon:'🏪',color:'#e67e22'},
-    ],
-    space: null, magic: null, pirate: null, // loaded from server data if needed
-};
-
-const THEME_COLORS = {
-    food: {board:'#2d5016',felt:'#3a6b24',dark:'#1a0e08'},
-    space: {board:'#0a1628',felt:'#122040',dark:'#050a14'},
-    magic: {board:'#1a0a2e',felt:'#2d1453',dark:'#0d0518'},
-    pirate: {board:'#1a2a38',felt:'#243a4a',dark:'#0d1a22'},
-};
-
-function initTheme(key) {
-    // Use food as default tile data; the server sends tile info via themeKey
-    tileData = THEME_TILES[key] || THEME_TILES.food;
-    const c = THEME_COLORS[key] || THEME_COLORS.food;
-    const root = document.documentElement;
-    root.style.setProperty('--bg-board', c.board);
-    root.style.setProperty('--bg-felt', c.felt);
-    root.style.setProperty('--bg-dark', c.dark);
-}
 
 function buildBoard() {
     const grid = $('boardGrid');
@@ -681,9 +657,10 @@ function playEvents(events) {
                 SFX.diceRoll();
                 animateDiceRoll(ev.d1, ev.d2);
                 if (ev.double) SFX.chime();
+                haptic([30, 20, 30, 20, 30]);
                 break;
             case 'move':
-                SFX.step();
+                SFX.step(); haptic(10);
                 pulseTileLand(ev.to);
                 break;
             case 'buy':
@@ -691,7 +668,8 @@ function playEvents(events) {
                 spawnFloatingNumber(ev.idx, '✓ 购买', 'gain');
                 break;
             case 'upgrade':
-                SFX.upgrade(); spawnTileSparkle(ev.idx);
+                SFX.upgrade(); haptic([20, 30, 20, 30, 50]);
+                spawnTileSparkle(ev.idx);
                 spawnFloatingNumber(ev.idx, `★ Lv${ev.level}`, 'gain');
                 break;
             case 'rent':
@@ -728,8 +706,14 @@ function playEvents(events) {
             case 'shield':
                 SFX.chime();
                 break;
+            case 'price_boost':
+                SFX.chime();
+                break;
+            case 'shop_buy':
+                SFX.buy();
+                break;
             case 'turn':
-                SFX.turnChange(); pulsePlayerTab(ev.player);
+                SFX.turnChange(); haptic(15); pulsePlayerTab(ev.player);
                 break;
         }
     });
@@ -1134,11 +1118,6 @@ function checkGameOver() {
     $('gameoverScreen').classList.add('show');
 }
 
-// Override playEvents to also check game over
-const _origPlayEvents = playEvents;
-// Patch: check game over after state update
-const _origHandleMessage = handleMessage;
-
 // ============================================================
 //  INIT
 // ============================================================
@@ -1151,16 +1130,7 @@ document.addEventListener('touchend', e => {
     const now = Date.now(); if (now - lastTap < 300) e.preventDefault(); lastTap = now;
 }, false);
 document.addEventListener('touchstart', function unlock() { ensureAudio(); document.removeEventListener('touchstart', unlock); }, { once: true });
-
-// Patch: add msg log from events + game over check
-const origHandleMsg = handleMessage;
-handleMessage = function(msg) {
-    origHandleMsg(msg);
-    if (msg.type === 'state' && msg.events) {
-        msg.events.forEach(ev => { if (ev.t === 'msg') addMsgLocal(ev.text, ev.type); });
-        checkGameOver();
-    }
-};
+document.addEventListener('click', function unlock() { ensureAudio(); document.removeEventListener('click', unlock); }, { once: true });
 
 // Modal swipe dismiss
 (function(){

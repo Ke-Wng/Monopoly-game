@@ -24,10 +24,10 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 //  GAME DATA (serializable — no functions)
 // ============================================================
 const TILES = [
-    {r:4,c:5},{r:4,c:4},{r:4,c:3},{r:4,c:2},{r:4,c:1},
-    {r:4,c:0},{r:3,c:0},{r:2,c:0},{r:1,c:0},
-    {r:0,c:0},{r:0,c:1},{r:0,c:2},{r:0,c:3},{r:0,c:4},{r:0,c:5},
-    {r:1,c:5},{r:2,c:5},{r:3,c:5},
+    {r:4,c:6},{r:4,c:5},{r:4,c:4},{r:4,c:3},{r:4,c:2},{r:4,c:1},  // bottom edge (6 tiles, right to left)
+    {r:4,c:0},{r:3,c:0},{r:2,c:0},{r:1,c:0},                        // left edge (4 tiles, bottom to top)
+    {r:0,c:0},{r:0,c:1},{r:0,c:2},{r:0,c:3},{r:0,c:4},{r:0,c:5},{r:0,c:6},  // top edge (7 tiles, left to right)
+    {r:1,c:6},{r:2,c:6},{r:3,c:6},                                   // right edge (3 tiles, top to bottom)
 ];
 
 const SHOP_ITEMS = [
@@ -53,19 +53,21 @@ const THEMES = {
             { type:'property', name:'咖啡馆', icon:'☕', color:'#e67e22', price:80, rent:12, group:'orange' },
             { type:'chance', name:'机会', icon:'❓', color:'#2980b9' },
             { type:'property', name:'面包店', icon:'🍞', color:'#e67e22', price:100, rent:15, group:'orange' },
+            { type:'property', name:'甜品屋', icon:'🍰', color:'#e67e22', price:110, rent:16, group:'orange' },
             { type:'fate', name:'命运', icon:'🔮', color:'#8e44ad' },
             { type:'jail', name:'监狱', icon:'🔒', color:'#546e7a' },
             { type:'property', name:'书店', icon:'📚', color:'#27ae60', price:120, rent:18, group:'green' },
             { type:'shop', name:'商店', icon:'🏪', color:'#e67e22' },
             { type:'property', name:'花店', icon:'🌸', color:'#27ae60', price:140, rent:20, group:'green' },
+            { type:'property', name:'茶馆', icon:'🍵', color:'#27ae60', price:150, rent:22, group:'green' },
+            { type:'chance', name:'机会', icon:'❓', color:'#2980b9' },
             { type:'teleport', name:'传送门', icon:'🌀', color:'#00acc1' },
             { type:'property', name:'餐厅', icon:'🍽️', color:'#2980b9', price:160, rent:25, group:'blue' },
-            { type:'chance', name:'机会', icon:'❓', color:'#2980b9' },
             { type:'property', name:'影院', icon:'🎬', color:'#2980b9', price:180, rent:28, group:'blue' },
+            { type:'fate', name:'命运', icon:'🔮', color:'#8e44ad' },
+            { type:'property', name:'游乐园', icon:'🎡', color:'#2980b9', price:200, rent:32, group:'blue' },
             { type:'tax', name:'税务', icon:'💰', color:'#c0392b' },
             { type:'property', name:'酒店', icon:'🏨', color:'#8e44ad', price:250, rent:40, group:'purple' },
-            { type:'property', name:'商场', icon:'🏬', color:'#8e44ad', price:280, rent:45, group:'purple' },
-            { type:'fate', name:'命运', icon:'🔮', color:'#8e44ad' },
             { type:'shop', name:'商店', icon:'🏪', color:'#e67e22' },
         ],
         chance: [
@@ -101,19 +103,21 @@ const THEMES = {
             { type:'property', name:'月球基地', icon:'🌙', color:'#5c6bc0', price:80, rent:12, group:'indigo' },
             { type:'chance', name:'探索', icon:'🔭', color:'#2980b9' },
             { type:'property', name:'火星殖民地', icon:'🔴', color:'#5c6bc0', price:100, rent:15, group:'indigo' },
+            { type:'property', name:'土星环站', icon:'🪐', color:'#5c6bc0', price:110, rent:16, group:'indigo' },
             { type:'fate', name:'虫洞', icon:'🕳️', color:'#7b1fa2' },
             { type:'jail', name:'禁闭舱', icon:'⛓️', color:'#546e7a' },
             { type:'property', name:'小行星矿场', icon:'☄️', color:'#00897b', price:120, rent:18, group:'teal' },
             { type:'shop', name:'补给站', icon:'🛒', color:'#e67e22' },
             { type:'property', name:'星云实验室', icon:'🔬', color:'#00897b', price:140, rent:20, group:'teal' },
+            { type:'property', name:'彗星观测台', icon:'🌠', color:'#00897b', price:150, rent:22, group:'teal' },
+            { type:'chance', name:'探索', icon:'🔭', color:'#2980b9' },
             { type:'teleport', name:'虫洞', icon:'🌀', color:'#00acc1' },
             { type:'property', name:'空间站', icon:'🛸', color:'#1565c0', price:160, rent:25, group:'blue' },
-            { type:'chance', name:'探索', icon:'🔭', color:'#2980b9' },
             { type:'property', name:'星际港口', icon:'⚓', color:'#1565c0', price:180, rent:28, group:'blue' },
+            { type:'fate', name:'虫洞', icon:'🕳️', color:'#7b1fa2' },
+            { type:'property', name:'深空探测器', icon:'📡', color:'#1565c0', price:200, rent:32, group:'blue' },
             { type:'tax', name:'关税', icon:'💰', color:'#c0392b' },
             { type:'property', name:'母舰', icon:'🛰️', color:'#6a1b9a', price:250, rent:40, group:'purple' },
-            { type:'property', name:'银河中心', icon:'🌌', color:'#6a1b9a', price:280, rent:45, group:'purple' },
-            { type:'fate', name:'虫洞', icon:'🕳️', color:'#7b1fa2' },
             { type:'shop', name:'补给站', icon:'🛒', color:'#e67e22' },
         ],
         chance: [
@@ -149,19 +153,21 @@ const THEMES = {
             { type:'property', name:'魔药学', icon:'🧪', color:'#ab47bc', price:80, rent:12, group:'violet' },
             { type:'chance', name:'预言', icon:'🔮', color:'#2980b9' },
             { type:'property', name:'符咒室', icon:'✨', color:'#ab47bc', price:100, rent:15, group:'violet' },
+            { type:'property', name:'占卜屋', icon:'🔯', color:'#ab47bc', price:110, rent:16, group:'violet' },
             { type:'fate', name:'命运之轮', icon:'🎡', color:'#7b1fa2' },
             { type:'jail', name:'地牢', icon:'⛓️', color:'#546e7a' },
             { type:'property', name:'炼金工坊', icon:'⚗️', color:'#ef6c00', price:120, rent:18, group:'amber' },
             { type:'shop', name:'魔法商店', icon:'🏪', color:'#e67e22' },
             { type:'property', name:'召唤阵', icon:'⭕', color:'#ef6c00', price:140, rent:20, group:'amber' },
+            { type:'property', name:'魔杖工坊', icon:'🪄', color:'#ef6c00', price:150, rent:22, group:'amber' },
+            { type:'chance', name:'预言', icon:'🔮', color:'#2980b9' },
             { type:'teleport', name:'传送法阵', icon:'🌀', color:'#00acc1' },
             { type:'property', name:'咒语塔', icon:'🗼', color:'#1565c0', price:160, rent:25, group:'royal' },
-            { type:'chance', name:'预言', icon:'🔮', color:'#2980b9' },
             { type:'property', name:'幻兽园', icon:'🦄', color:'#1565c0', price:180, rent:28, group:'royal' },
+            { type:'fate', name:'命运之轮', icon:'🎡', color:'#7b1fa2' },
+            { type:'property', name:'星辰台', icon:'⭐', color:'#1565c0', price:200, rent:32, group:'royal' },
             { type:'tax', name:'魔法税', icon:'💰', color:'#c0392b' },
             { type:'property', name:'龙巢', icon:'🐉', color:'#8e24aa', price:250, rent:40, group:'elder' },
-            { type:'property', name:'圣殿', icon:'⛪', color:'#8e24aa', price:280, rent:45, group:'elder' },
-            { type:'fate', name:'命运之轮', icon:'🎡', color:'#7b1fa2' },
             { type:'shop', name:'魔法商店', icon:'🏪', color:'#e67e22' },
         ],
         chance: [
@@ -197,19 +203,21 @@ const THEMES = {
             { type:'property', name:'朗姆酒馆', icon:'🍺', color:'#8d6e63', price:80, rent:12, group:'brown' },
             { type:'chance', name:'藏宝图', icon:'🗺️', color:'#2980b9' },
             { type:'property', name:'造船厂', icon:'⛵', color:'#8d6e63', price:100, rent:15, group:'brown' },
+            { type:'property', name:'渔村', icon:'🎣', color:'#8d6e63', price:110, rent:16, group:'brown' },
             { type:'fate', name:'海神', icon:'🔱', color:'#7b1fa2' },
             { type:'jail', name:'水牢', icon:'⛓️', color:'#546e7a' },
             { type:'property', name:'珊瑚礁', icon:'🪸', color:'#00897b', price:120, rent:18, group:'teal' },
             { type:'shop', name:'黑市', icon:'🏴', color:'#e67e22' },
             { type:'property', name:'灯塔', icon:'🗼', color:'#00897b', price:140, rent:20, group:'teal' },
+            { type:'property', name:'走私洞穴', icon:'🕯️', color:'#00897b', price:150, rent:22, group:'teal' },
+            { type:'chance', name:'藏宝图', icon:'🗺️', color:'#2980b9' },
             { type:'teleport', name:'漩涡', icon:'🌀', color:'#00acc1' },
             { type:'property', name:'藏宝洞', icon:'💎', color:'#1565c0', price:160, rent:25, group:'navy' },
-            { type:'chance', name:'藏宝图', icon:'🗺️', color:'#2980b9' },
             { type:'property', name:'战舰', icon:'🚢', color:'#1565c0', price:180, rent:28, group:'navy' },
+            { type:'fate', name:'海神', icon:'🔱', color:'#7b1fa2' },
+            { type:'property', name:'军火库', icon:'💣', color:'#1565c0', price:200, rent:32, group:'navy' },
             { type:'tax', name:'过路费', icon:'💰', color:'#c0392b' },
             { type:'property', name:'海盗要塞', icon:'🏰', color:'#6a1b9a', price:250, rent:40, group:'royal' },
-            { type:'property', name:'海神殿', icon:'🏛️', color:'#6a1b9a', price:280, rent:45, group:'royal' },
-            { type:'fate', name:'海神', icon:'🔱', color:'#7b1fa2' },
             { type:'shop', name:'黑市', icon:'🏴', color:'#e67e22' },
         ],
         chance: [
@@ -218,7 +226,7 @@ const THEMES = {
             { text:'船体维修，支付 80 金币', icon:'🔧', neg:true, fx:{t:'money',v:-80} },
             { text:'海军追捕罚款，支付 60 金币', icon:'🏛️', neg:true, fx:{t:'money',v:-60} },
             { text:'分赃！每位海盗送你 50 金币', icon:'🤑', neg:false, fx:{t:'take_all',v:50} },
-            { text:'顺风回到港口！获得 200 金币', icon:'⚓', neg:false, fx:{t:'goto',v:0,bonus:200} },
+            { text:'顺风回到了港口！获得 200 金币', icon:'⚓', neg:false, fx:{t:'goto',v:0,bonus:200} },
             { text:'获得「幸运骰子」×1', icon:'🎲', neg:false, fx:{t:'item',v:'remoteDice'} },
             { text:'船帆损坏，支付 100 金币', icon:'💨', neg:true, fx:{t:'money',v:-100} },
             { text:'发现海底遗迹！获得 120 金币', icon:'🏺', neg:false, fx:{t:'money',v:120} },
@@ -815,6 +823,7 @@ function finishResolve(room, playerId) {
 function buildPublicState(room) {
     const G = room.game;
     if (!G) return null;
+    const theme = THEMES[G.themeKey];
     return {
         players: G.players.map(p => ({
             id: p.id, name: p.name, money: p.money, pos: p.pos,
@@ -826,6 +835,8 @@ function buildPublicState(room) {
         doubleCount: G.doubleCount, round: G.round, turnCount: G.turnCount,
         numPlayers: G.numPlayers, themeKey: G.themeKey,
         winner: G.winner, pending: G.pending ? { ...G.pending } : null,
+        themeTiles: theme.tiles,
+        themeColors: theme.colors,
     };
 }
 
@@ -926,7 +937,7 @@ wss.on('connection', (ws) => {
 // ============================================================
 //  START
 // ============================================================
-const PORT = process.env.PORT || 5007;
+const PORT = process.env.PORT || 5005;
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`Board Tycoon Online server running at http://0.0.0.0:${PORT}`);
 });
