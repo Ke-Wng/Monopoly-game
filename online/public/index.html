@@ -70,6 +70,8 @@
         .room-player { padding: 8px 16px; background: rgba(255,255,255,0.08); border-radius: var(--radius-md);
             color: var(--text-light); font-size: 0.85rem; font-weight: 700; }
         .room-player.host { border: 2px solid var(--gold); }
+        .room-player.ai { border: 2px dashed rgba(255,255,255,0.3); opacity: 0.8; }
+        .room-player.ai::before { content: '🤖 '; }
         .theme-row { display: flex; gap: 6px; justify-content: center; margin: 0.8rem 0; }
         .theme-btn { width: 60px; height: 54px; border-radius: var(--radius-md); border: 3px solid var(--wood-med);
             background: var(--wood-dark); color: var(--text-light); font-size: 1.3rem; line-height: 1.1;
@@ -342,6 +344,10 @@
             <div class="room-hint">分享房间号给朋友加入</div>
             <div class="room-players" id="roomPlayerList"></div>
             <div id="hostControls">
+                <div style="margin-bottom:12px;display:flex;gap:8px;justify-content:center">
+                    <button class="act-btn info" id="btnAddAI" style="font-size:0.9rem;padding:10px 16px">🤖 添加AI对手</button>
+                    <button class="act-btn secondary" id="btnRemoveAI" style="font-size:0.9rem;padding:10px 16px;display:none">✕ 移除AI</button>
+                </div>
                 <label class="lobby-label" style="margin-top:0.5rem">选择地图主题</label>
                 <div class="theme-row" id="themeRow"></div>
                 <button class="start-game-btn" id="btnStartGame" disabled>等待玩家加入...</button>
@@ -563,7 +569,7 @@ function renderLobby(data) {
     list.innerHTML = '';
     data.players.forEach((p, i) => {
         const el = document.createElement('div');
-        el.className = 'room-player' + (p.id === data.hostId ? ' host' : '');
+        el.className = 'room-player' + (p.id === data.hostId ? ' host' : '') + (p.isAI ? ' ai' : '');
         el.style.borderLeft = `4px solid ${PLAYER_RAW[i]}`;
         el.textContent = p.nickname + (p.id === data.hostId ? ' 👑' : '');
         list.appendChild(el);
@@ -599,6 +605,20 @@ function renderLobby(data) {
             startBtn.disabled = true;
             startBtn.textContent = '等待玩家加入...';
         }
+    }
+
+    // AI buttons
+    const addAIBtn = $('btnAddAI');
+    const removeAIBtn = $('btnRemoveAI');
+    const aiCount = data.players.filter(p => p.isAI).length;
+    const totalCount = data.players.length;
+    if (addAIBtn) {
+        addAIBtn.style.display = (isHost && totalCount < 4) ? '' : 'none';
+        addAIBtn.onclick = () => send({ type: 'add_ai' });
+    }
+    if (removeAIBtn) {
+        removeAIBtn.style.display = (isHost && aiCount > 0) ? '' : 'none';
+        removeAIBtn.onclick = () => send({ type: 'remove_ai' });
     }
 }
 
@@ -770,7 +790,7 @@ function renderPlayerTabs() {
         const tab = document.createElement('div');
         tab.className = 'p-tab' + (i === G.cur ? ' active' : '') + (p.bankrupt ? ' bankrupt' : '') + (i === myId ? ' me' : '');
         tab.style.borderTop = `3px solid ${PLAYER_RAW[i]}`;
-        tab.innerHTML = `<span class="tab-name">${p.name}${i===myId?' (我)':''}</span>
+        tab.innerHTML = `<span class="tab-name">${p.name}${i===myId?' (我)':''}${p.isAI?' 🤖':''}</span>
             <span class="tab-money">${p.bankrupt?'破产':'$'+p.money}</span>`;
         tabs.appendChild(tab);
     });

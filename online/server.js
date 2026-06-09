@@ -21,6 +21,13 @@ function genRoomCode() {
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
 // ============================================================
+//  AI OPPONENT
+// ============================================================
+const AI_DELAY = 800;
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const AI_NAMES = ['小智', '小勇', '小美'];
+
+// ============================================================
 //  GAME DATA (serializable — no functions)
 // ============================================================
 const TILES = [
@@ -69,6 +76,10 @@ const THEMES = {
             { type:'tax', name:'税务', icon:'💰', color:'#c0392b' },
             { type:'property', name:'酒店', icon:'🏨', color:'#8e44ad', price:250, rent:40, group:'purple' },
             { type:'shop', name:'商店', icon:'🏪', color:'#e67e22' },
+            { type:'property', name:'商场', icon:'🏬', color:'#8e44ad', price:280, rent:45, group:'purple' },
+            { type:'chance', name:'机会', icon:'❓', color:'#2980b9' },
+            { type:'property', name:'美食城', icon:'🍜', color:'#8e44ad', price:320, rent:50, group:'purple' },
+            { type:'property', name:'皇宫宴会厅', icon:'👑', color:'#8e44ad', price:380, rent:55, group:'purple' },
         ],
         chance: [
             { text:'中彩票了！获得 200 金币', icon:'🎰', neg:false, fx:{t:'money',v:200} },
@@ -119,6 +130,10 @@ const THEMES = {
             { type:'tax', name:'关税', icon:'💰', color:'#c0392b' },
             { type:'property', name:'母舰', icon:'🛰️', color:'#6a1b9a', price:250, rent:40, group:'purple' },
             { type:'shop', name:'补给站', icon:'🛒', color:'#e67e22' },
+            { type:'property', name:'银河中心', icon:'🌌', color:'#6a1b9a', price:280, rent:45, group:'purple' },
+            { type:'chance', name:'探索', icon:'🔭', color:'#2980b9' },
+            { type:'property', name:'暗物质实验室', icon:'⚛️', color:'#6a1b9a', price:320, rent:50, group:'purple' },
+            { type:'property', name:'黑洞之门', icon:'🕳️', color:'#6a1b9a', price:380, rent:55, group:'purple' },
         ],
         chance: [
             { text:'发现陨石矿脉！获得 200 星币', icon:'☄️', neg:false, fx:{t:'money',v:200} },
@@ -169,6 +184,10 @@ const THEMES = {
             { type:'tax', name:'魔法税', icon:'💰', color:'#c0392b' },
             { type:'property', name:'龙巢', icon:'🐉', color:'#8e24aa', price:250, rent:40, group:'elder' },
             { type:'shop', name:'魔法商店', icon:'🏪', color:'#e67e22' },
+            { type:'property', name:'圣殿', icon:'⛪', color:'#8e24aa', price:280, rent:45, group:'elder' },
+            { type:'chance', name:'预言', icon:'🔮', color:'#2980b9' },
+            { type:'property', name:'禁忌图书馆', icon:'📖', color:'#8e24aa', price:320, rent:50, group:'elder' },
+            { type:'property', name:'永恒之塔', icon:'🏛️', color:'#8e24aa', price:380, rent:55, group:'elder' },
         ],
         chance: [
             { text:'点石成金！获得 200 金币', icon:'🪄', neg:false, fx:{t:'money',v:200} },
@@ -219,6 +238,10 @@ const THEMES = {
             { type:'tax', name:'过路费', icon:'💰', color:'#c0392b' },
             { type:'property', name:'海盗要塞', icon:'🏰', color:'#6a1b9a', price:250, rent:40, group:'royal' },
             { type:'shop', name:'黑市', icon:'🏴', color:'#e67e22' },
+            { type:'property', name:'海神殿', icon:'🏛️', color:'#6a1b9a', price:280, rent:45, group:'royal' },
+            { type:'chance', name:'藏宝图', icon:'🗺️', color:'#2980b9' },
+            { type:'property', name:'幽灵船', icon:'👻', color:'#6a1b9a', price:320, rent:50, group:'royal' },
+            { type:'property', name:'骷髅岛', icon:'💀', color:'#6a1b9a', price:380, rent:55, group:'royal' },
         ],
         chance: [
             { text:'发现沉船宝藏！获得 200 金币', icon:'🚢', neg:false, fx:{t:'money',v:200} },
@@ -270,19 +293,26 @@ function createRoom(hostWs, nickname, theme) {
     return room;
 }
 
-function addPlayer(room, ws, nickname) {
+function addPlayer(room, ws, nickname, isAI = false) {
     const id = room.players.length;
     const p = {
         id, nickname: nickname || PLAYER_NAMES[id],
         money: 1500, pos: 0, bankrupt: false,
         inJail: 0, skipTurn: false,
         items: { barrier:0, remoteDice:0, priceCard:0, shield:0, bomb:0 },
-        ws,
+        isAI,
+        ws: isAI ? { send: ()=>{}, readyState: 1, _roomCode: null, _playerId: null } : ws,
     };
     room.players.push(p);
-    ws._roomCode = room.code;
-    ws._playerId = id;
+    p.ws._roomCode = room.code;
+    p.ws._playerId = id;
     return p;
+}
+
+function addAIPlayer(room) {
+    const aiCount = room.players.filter(p => p.isAI).length;
+    if (aiCount >= 3 || room.players.length >= 4) return null;
+    return addPlayer(room, null, AI_NAMES[aiCount], true);
 }
 
 function findRoom(code) { return rooms.get(code); }
@@ -299,28 +329,15 @@ function removePlayerFromRoom(room, playerId) {
         if (room.players.length === 0) { rooms.delete(room.code); return; }
         if (room.hostId === playerId) room.hostId = room.players[0].id;
     } else if (room.phase === 'playing') {
-        // Mark disconnected
         const gp = room.game.players[playerId];
         if (gp && !gp.bankrupt) {
-            gp.bankrupt = true; gp.disconnected = true;
-            addLog(room, `💀 ${gp.name} 断线了！`, 'bad');
-            // Release properties
-            room.game.tileStates.forEach((ts) => {
-                if (ts.owner === playerId) { ts.owner = null; ts.level = 1; ts.priceBoost = 0; }
-            });
-            // Check if game should end
-            const alive = room.game.players.filter(p => !p.bankrupt);
-            if (alive.length <= 1) {
-                room.game.phase = 'gameOver';
-                room.game.winner = alive[0] ? alive[0].id : null;
-            } else {
-                // If it was this player's turn, advance
-                if (room.game.cur === playerId) {
-                    room.game.phase = 'roll';
-                    advanceTurn(room);
-                }
+            gp.isAI = true;
+            addLog(room, `🤖 ${gp.name} 转为AI托管`, 'highlight');
+            broadcastState(room, [{ t:'msg', text:`${gp.name} 转为AI托管`, type:'highlight' }]);
+            // If it was this player's turn, trigger AI
+            if (room.game.cur === playerId) {
+                maybeAITurn(room);
             }
-            broadcastState(room, [{ t:'msg', text:`${gp.name} 断线`, type:'bad' }]);
         }
     }
 }
@@ -337,6 +354,7 @@ function initGame(room) {
             money: 1500, pos: 0, bankrupt: false,
             inJail: 0, skipTurn: false,
             items: { barrier:0, remoteDice:0, priceCard:0, shield:0, bomb:0 },
+            isAI: !!p.isAI,
         })),
         cur: 0, dice: [1, 1], phase: 'roll',
         tileStates, doubleCount: 0,
@@ -440,6 +458,7 @@ function handleRoll(room, playerId, forceValues) {
         room.game.phase = 'roll';
         addLog(room, `${p.name} 掷出双数，可以再掷一次！`, 'highlight');
         broadcastState(room);
+        maybeAITurn(room);
         return;
     }
 
@@ -449,6 +468,7 @@ function handleRoll(room, playerId, forceValues) {
         advanceTurn(room);
     }
     broadcastState(room);
+    maybeAITurn(room);
 }
 
 function resolveTile(room, playerId) {
@@ -664,6 +684,7 @@ function handleClientMessage(room, playerId, msg) {
                 G.phase = 'roll';
                 advanceTurn(room);
                 broadcastState(room);
+                maybeAITurn(room);
                 return;
             }
             let forceValues = null;
@@ -694,6 +715,7 @@ function handleClientMessage(room, playerId, msg) {
             G.phase = 'roll';
             // Continue turn (check for doubles, etc.)
             finishResolve(room, playerId);
+            maybeAITurn(room);
             break;
         }
         case 'upgrade': {
@@ -716,6 +738,7 @@ function handleClientMessage(room, playerId, msg) {
             G.pending = null;
             G.phase = 'roll';
             finishResolve(room, playerId);
+            maybeAITurn(room);
             break;
         }
         case 'shop_buy': {
@@ -733,6 +756,7 @@ function handleClientMessage(room, playerId, msg) {
                 addLog(room, '金币不足！', 'bad');
             }
             broadcastState(room);
+            maybeAITurn(room);
             break;
         }
         case 'shop_close': {
@@ -742,6 +766,7 @@ function handleClientMessage(room, playerId, msg) {
             G.phase = 'roll';
             addLog(room, `${G.players[playerId].name} 离开了商店`, '');
             finishResolve(room, playerId);
+            maybeAITurn(room);
             break;
         }
         case 'use_barrier': {
@@ -753,6 +778,7 @@ function handleClientMessage(room, playerId, msg) {
             room.lastEvents = [{ t:'barrier_place', player: playerId, idx: p.pos }];
             addLog(room, `${p.name} 在当前位置放置了路障`, '');
             broadcastState(room);
+            maybeAITurn(room);
             break;
         }
         case 'use_priceCard': {
@@ -766,6 +792,7 @@ function handleClientMessage(room, playerId, msg) {
             room.lastEvents = [{ t:'price_boost', player: playerId, idx: msg.tileIdx }];
             addLog(room, `${p.name} 对「${THEMES[G.themeKey].tiles[msg.tileIdx].name}」使用了涨价卡`, 'good');
             broadcastState(room);
+            maybeAITurn(room);
             break;
         }
         case 'use_bomb': {
@@ -782,6 +809,7 @@ function handleClientMessage(room, playerId, msg) {
             room.lastEvents = [{ t:'bomb', player: playerId, idx: msg.tileIdx }];
             addLog(room, `${p.name} 炸毁了「${td.name}」！`, 'bad');
             broadcastState(room);
+            maybeAITurn(room);
             break;
         }
         case 'pay_jail': {
@@ -793,6 +821,7 @@ function handleClientMessage(room, playerId, msg) {
             room.lastEvents = [];
             addLog(room, `${p.name} 支付了出狱费 $100`, 'bad');
             broadcastState(room);
+            maybeAITurn(room);
             break;
         }
     }
@@ -807,6 +836,7 @@ function finishResolve(room, playerId) {
     if (isDouble && G.doubleCount > 0 && G.doubleCount < 3 && !p.bankrupt && G.phase === 'roll') {
         addLog(room, `${p.name} 掷出双数，可以再掷一次！`, 'highlight');
         broadcastState(room);
+        maybeAITurn(room);
         return;
     }
 
@@ -815,6 +845,138 @@ function finishResolve(room, playerId) {
         advanceTurn(room);
     }
     broadcastState(room);
+    maybeAITurn(room);
+}
+
+// ============================================================
+//  AI DECISION LOGIC
+// ============================================================
+async function aiTakeAction(room) {
+    if (!room || room.phase !== 'playing') return;
+    const G = room.game;
+    if (!G || G.phase === 'gameOver') return;
+    const p = G.players[G.cur];
+    if (!p || !p.isAI || p.bankrupt) return;
+
+    await delay(AI_DELAY);
+    // Re-check after delay
+    if (!room.game || room.game.phase === 'gameOver') return;
+    if (room.game.cur !== p.id) return;
+
+    const theme = THEMES[G.themeKey];
+
+    switch (G.phase) {
+        case 'roll': {
+            if (p.skipTurn) {
+                p.skipTurn = false;
+                addLog(room, `${p.name} 跳过了回合`, '');
+                G.phase = 'roll';
+                advanceTurn(room);
+                broadcastState(room);
+                maybeAITurn(room);
+                return;
+            }
+            if (p.inJail > 0 && p.money >= 200) {
+                p.money -= 100;
+                p.inJail = 0;
+                addLog(room, `${p.name} 支付了出狱费 $100`, '');
+            }
+            let forceValues = null;
+            if (p.items.remoteDice > 0) {
+                forceValues = [randInt(1,6), randInt(1,6)];
+            }
+            handleRoll(room, p.id, forceValues);
+            break;
+        }
+        case 'pending': {
+            const pending = G.pending;
+            if (!pending || pending.player !== p.id) return;
+
+            if (pending.type === 'buy') {
+                const td = theme.tiles[pending.tileIdx];
+                const cost = td.price;
+                const accept = p.money >= cost * 1.3;
+
+                room.lastEvents = [];
+                if (accept) {
+                    p.money -= cost;
+                    G.tileStates[pending.tileIdx].owner = p.id;
+                    G.tileStates[pending.tileIdx].level = 1;
+                    addLog(room, `${p.name} 购买了「${td.name}」 $${cost}`, 'good');
+                    room.lastEvents.push({ t:'buy', player: p.id, idx: pending.tileIdx });
+                } else {
+                    addLog(room, `${p.name} 跳过了「${td.name}」`, '');
+                }
+                G.pending = null;
+                G.phase = 'roll';
+                finishResolve(room, p.id);
+            }
+            else if (pending.type === 'upgrade') {
+                const td = theme.tiles[pending.tileIdx];
+                const ts = G.tileStates[pending.tileIdx];
+                const cost = Math.floor(td.price * 0.5 * ts.level);
+                const sameGroup = G.tileStates.filter((t, i) =>
+                    t.owner === p.id && theme.tiles[i].group === td.group
+                ).length;
+                const accept = p.money >= cost * 2 && ts.level < 3 && sameGroup >= 2;
+
+                room.lastEvents = [];
+                if (accept) {
+                    p.money -= cost;
+                    ts.level++;
+                    addLog(room, `${p.name} 升级了「${td.name}」到 Lv${ts.level} $${cost}`, 'good');
+                    room.lastEvents.push({ t:'upgrade', player: p.id, idx: pending.tileIdx, level: ts.level });
+                } else {
+                    addLog(room, `${p.name} 跳过了升级`, '');
+                }
+                G.pending = null;
+                G.phase = 'roll';
+                finishResolve(room, p.id);
+            }
+            break;
+        }
+        case 'shop': {
+            if (G.pending?.type !== 'shop' || G.pending.player !== p.id) return;
+
+            let bought = true;
+            while (bought) {
+                bought = false;
+                if (p.money >= 120) {
+                    const choice = p.items.bomb < 2 ? SHOP_ITEMS.find(s => s.id === 'bomb') :
+                                   p.items.shield < 2 ? SHOP_ITEMS.find(s => s.id === 'shield') :
+                                   p.items.remoteDice < 1 ? SHOP_ITEMS.find(s => s.id === 'remoteDice') : null;
+                    if (choice && p.money >= choice.price) {
+                        p.money -= choice.price;
+                        p.items[choice.id] = (p.items[choice.id] || 0) + 1;
+                        addLog(room, `${p.name} 购买了 ${choice.icon}${choice.name} $${choice.price}`, 'good');
+                        room.lastEvents = [{ t:'shop_buy', player: p.id, item: choice.id }];
+                        broadcastState(room);
+                        bought = true;
+                        await delay(300);
+                    }
+                }
+            }
+
+            room.lastEvents = [];
+            G.pending = null;
+            G.phase = 'roll';
+            addLog(room, `${p.name} 离开了商店`, '');
+            finishResolve(room, p.id);
+            break;
+        }
+    }
+}
+
+function maybeAITurn(room) {
+    if (!room || room.phase !== 'playing' || !room.game) return;
+    const G = room.game;
+    if (G.phase === 'gameOver') return;
+    const cur = G.players[G.cur];
+    if (cur && cur.isAI && !cur.bankrupt) {
+        if (G.phase === 'roll' || G.phase === 'pending' || G.phase === 'shop') {
+            setTimeout(() => aiTakeAction(room), 100);
+        }
+    }
 }
 
 // ============================================================
@@ -828,7 +990,7 @@ function buildPublicState(room) {
         players: G.players.map(p => ({
             id: p.id, name: p.name, money: p.money, pos: p.pos,
             bankrupt: p.bankrupt, inJail: p.inJail, skipTurn: p.skipTurn,
-            items: { ...p.items },
+            items: { ...p.items }, isAI: !!p.isAI,
         })),
         cur: G.cur, dice: G.dice, phase: G.phase,
         tileStates: G.tileStates.map(ts => ({ ...ts })),
@@ -859,7 +1021,7 @@ function broadcastLobby(room) {
         code: room.code,
         theme: room.theme,
         hostId: room.hostId,
-        players: room.players.map(p => ({ id: p.id, nickname: p.nickname || PLAYER_NAMES[p.id] })),
+        players: room.players.map(p => ({ id: p.id, nickname: p.nickname || PLAYER_NAMES[p.id], isAI: !!p.isAI })),
         themes: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name, emoji: THEMES[k].emoji })),
     };
     const msg = JSON.stringify(payload);
@@ -902,6 +1064,26 @@ wss.on('connection', (ws) => {
                 if (THEMES[msg.theme]) { room.theme = msg.theme; broadcastLobby(room); }
                 break;
             }
+            case 'add_ai': {
+                const room = findRoom(ws._roomCode);
+                if (!room || room.hostId !== ws._playerId) return;
+                if (room.phase !== 'lobby') return;
+                const aiP = addAIPlayer(room);
+                if (aiP) broadcastLobby(room);
+                break;
+            }
+            case 'remove_ai': {
+                const room = findRoom(ws._roomCode);
+                if (!room || room.hostId !== ws._playerId) return;
+                if (room.phase !== 'lobby') return;
+                const lastAI = room.players.map((p, i) => p.isAI ? i : -1).filter(i => i >= 0).pop();
+                if (lastAI !== undefined) {
+                    room.players.splice(lastAI, 1);
+                    room.players.forEach((p, i) => { p.id = i; if (p.ws) p.ws._playerId = i; });
+                    broadcastLobby(room);
+                }
+                break;
+            }
             case 'start': {
                 const room = findRoom(ws._roomCode);
                 if (!room || room.hostId !== ws._playerId) return;
@@ -911,6 +1093,7 @@ wss.on('connection', (ws) => {
                 addLog(room, `游戏开始！每位玩家获得 $1500`, 'highlight');
                 addLog(room, `${currentPlayer(room).name} 的回合`, 'highlight');
                 broadcastState(room);
+                maybeAITurn(room);
                 break;
             }
             case 'action': {
@@ -937,7 +1120,7 @@ wss.on('connection', (ws) => {
 // ============================================================
 //  START
 // ============================================================
-const PORT = process.env.PORT || 5005;
+const PORT = process.env.PORT || 5007;
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`Board Tycoon Online server running at http://0.0.0.0:${PORT}`);
 });
