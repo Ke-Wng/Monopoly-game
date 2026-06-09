@@ -1,0 +1,212 @@
+/* 棋盘样式 */
+
+.board-wrapper {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.board {
+  display: grid;
+  /* 20列 × 12行 长方形：横向铺满 100vw，纵向适配屏幕高度 */
+  grid-template-columns: 5vw repeat(18, 5vw) 5vw;
+  grid-template-rows: 5vh repeat(10, 5vh) 5vh;
+  gap: 1px;
+  background: #333;
+  border: 2px solid #555;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+/* 棋盘中心区域 - 透明，让 info-overlay 显示内容 */
+.board-center {
+  grid-area: 2 / 2 / 12 / 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: transparent;
+}
+
+/* 格子基础样式 */
+.tile {
+  background: var(--bg-tile);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  overflow: hidden;
+  border: 1px solid #ccc;
+}
+
+.tile:hover {
+  z-index: 10;
+  transform: scale(1.05);
+  box-shadow: var(--shadow-md);
+}
+
+/* 角落格子 */
+.tile-corner {
+  font-size: 0.7vw;
+  font-weight: bold;
+}
+
+/* 边上格子 */
+.tile-edge {
+  font-size: 0.55vw;
+}
+
+/* 格子名称 */
+.tile-name {
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.1;
+  color: var(--text-dark);
+  z-index: 1;
+  font-size: 0.5vw;
+}
+
+/* 格子价格 */
+.tile-price {
+  font-size: 0.5vw;
+  color: #666;
+  margin-top: 1px;
+}
+
+/* 地产颜色条 */
+.tile-color-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10px;
+  top: 0;
+}
+
+/* 角落格子的颜色条 */
+.tile-corner .tile-color-bar {
+  height: 100%;
+  opacity: 0.15;
+}
+
+/* 格子类型样式 */
+.tile-start {
+  background: linear-gradient(135deg, #ffd700, #ffed4e);
+}
+
+.tile-start .tile-name {
+  color: #8B4513;
+  font-size: 0.7vw;
+}
+
+.tile-jail {
+  background: linear-gradient(135deg, #808080, #a9a9a9);
+}
+
+.tile-free-parking {
+  background: linear-gradient(135deg, #90EE90, #98FB98);
+}
+
+.tile-go-to-jail {
+  background: linear-gradient(135deg, #FF6B6B, #FF8E8E);
+}
+
+.tile-fate {
+  background: linear-gradient(135deg, #9370DB, #B088F9);
+}
+
+.tile-fate .tile-name {
+  color: white;
+}
+
+.tile-chance {
+  background: linear-gradient(135deg, #FF8C00, #FFA500);
+}
+
+.tile-chance .tile-name {
+  color: white;
+}
+
+.tile-tax {
+  background: linear-gradient(135deg, #FFD700, #FFA500);
+}
+
+.tile-scenic {
+  background: linear-gradient(135deg, #228B22, #32CD32);
+}
+
+.tile-scenic .tile-name {
+  color: white;
+}
+
+.tile-other {
+  background: linear-gradient(135deg, #DDA0DD, #EE82EE);
+}
+
+.tile-transport {
+  background: linear-gradient(135deg, #4169E1, #6495ED);
+}
+
+.tile-transport .tile-name {
+  color: white;
+}
+
+.tile-utility {
+  background: linear-gradient(135deg, #808080, #A9A9A9);
+}
+
+.tile-utility .tile-name {
+  color: white;
+}
+
+/* 玩家棋子容器 */
+.tile-pieces {
+  position: absolute;
+  bottom: 1px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 1px;
+  flex-wrap: nowrap;
+  z-index: 5;
+  overflow: hidden;
+}
+
+/* 高亮当前玩家位置 */
+.tile.current-position {
+  box-shadow: 0 0 0 3px var(--color-warning), var(--shadow-md);
+}
+
+/* 格子详情提示 */
+.tile-tooltip {
+  display: none;
+}
+
+/* 玩家棋子 */
+.player-piece {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid white;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.player-piece:hover {
+  transform: scale(1.3);
+  z-index: 10;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .board {
+    grid-template-columns: 4vw repeat(18, 3.5vw) 4vw;
+    grid-template-rows: 4vh repeat(10, 3.5vh) 4vh;
+  }
+}

@@ -1,0 +1,223 @@
+/**
+ * Game 类测试
+ */
+
+import { describe, it, expect, beforeEach } from 'vitest';
+import { Game } from '../../src/core/Game.js';
+import { GAME_STATUS } from '../../src/config/gameConfig.js';
+
+describe('Game', () => {
+  let game;
+
+  beforeEach(() => {
+    game = new Game();
+  });
+
+  describe('constructor', () => {
+    it('should create a new game instance', () => {
+      expect(game).toBeDefined();
+      expect(game.status).toBe(GAME_STATUS.WAITING);
+      expect(game.players).toEqual([]);
+      expect(game.currentPlayerIndex).toBe(0);
+      expect(game.turnCount).toBe(0);
+    });
+  });
+
+  describe('init', () => {
+    it('should initialize game with correct player count', () => {
+      game.init(4);
+      expect(game.players.length).toBe(4);
+      expect(game.status).toBe(GAME_STATUS.PLAYING);
+    });
+
+    it('should set correct initial money for each player count', () => {
+      game.init(2);
+      expect(game.players[0].money).toBe(2000);
+      expect(game.players[1].money).toBe(2000);
+
+      game.init(4);
+      expect(game.players[0].money).toBe(1500);
+      expect(game.players[3].money).toBe(1500);
+    });
+
+    it('should throw error for invalid player count', () => {
+      expect(() => game.init(1)).toThrow();
+      expect(() => game.init(7)).toThrow();
+    });
+
+    it('should emit gameInit event', () => {
+      let eventFired = false;
+      game.on('gameInit', () => {
+        eventFired = true;
+      });
+      game.init(4);
+      expect(eventFired).toBe(true);
+    });
+  });
+
+  describe('getCurrentPlayer', () => {
+    it('should return current player', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      expect(player).toBeDefined();
+      expect(player.id).toBe(0);
+    });
+  });
+
+  describe('nextTurn', () => {
+    it('should switch to next player', () => {
+      game.init(4);
+      game.nextTurn();
+      expect(game.currentPlayerIndex).toBe(1);
+    });
+
+    it('should wrap around to first player', () => {
+      game.init(4);
+      game.currentPlayerIndex = 3;
+      game.nextTurn();
+      expect(game.currentPlayerIndex).toBe(0);
+    });
+
+    it('should increment turn count', () => {
+      game.init(4);
+      game.nextTurn();
+      expect(game.turnCount).toBe(1);
+    });
+
+    it('should emit turnChange event', () => {
+      game.init(4);
+      let eventFired = false;
+      game.on('turnChange', () => {
+        eventFired = true;
+      });
+      game.nextTurn();
+      expect(eventFired).toBe(true);
+    });
+  });
+
+  describe('rollDice', () => {
+    it('should return dice result', () => {
+      game.init(4);
+      const result = game.rollDice();
+      expect(result).toBeDefined();
+      expect(result.results).toBeDefined();
+      expect(result.total).toBeGreaterThanOrEqual(1);
+      expect(result.total).toBeLessThanOrEqual(6);
+    });
+
+    it('should emit diceRoll event', () => {
+      game.init(4);
+      let eventFired = false;
+      game.on('diceRoll', () => {
+        eventFired = true;
+      });
+      game.rollDice();
+      expect(eventFired).toBe(true);
+    });
+  });
+
+  describe('movePlayer', () => {
+    it('should move player correctly', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      game.movePlayer(player, 5);
+      expect(player.position).toBe(5);
+    });
+
+    it('should wrap around the board', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.position = 58;
+      game.movePlayer(player, 5);
+      expect(player.position).toBe(3);
+    });
+
+    it('should emit playerMove event', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      let eventFired = false;
+      game.on('playerMove', () => {
+        eventFired = true;
+      });
+      game.movePlayer(player, 5);
+      expect(eventFired).toBe(true);
+    });
+  });
+
+  describe('buyProperty', () => {
+    it('should buy property if player has enough money', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      const tile = {
+        id: 2,
+        name: '老街坊',
+        type: 'property',
+        price: 60,
+      };
+      const result = game.buyProperty(player, tile);
+      expect(result).toBe(true);
+      expect(player.money).toBe(1440);
+      expect(player.properties.length).toBe(1);
+    });
+
+    it('should not buy property if player does not have enough money', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.money = 50;
+      const tile = {
+        id: 2,
+        name: '老街坊',
+        type: 'property',
+        price: 60,
+      };
+      const result = game.buyProperty(player, tile);
+      expect(result).toBe(false);
+      expect(player.money).toBe(50);
+      expect(player.properties.length).toBe(0);
+    });
+
+    it('should emit buyProperty event', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      const tile = {
+        id: 2,
+        name: '老街坊',
+        type: 'property',
+        price: 60,
+      };
+      let eventFired = false;
+      game.on('buyProperty', () => {
+        eventFired = true;
+      });
+      game.buyProperty(player, tile);
+      expect(eventFired).toBe(true);
+    });
+  });
+
+  describe('checkGameEnd', () => {
+    it('should return true when only one player is not bankrupt', () => {
+      game.init(4);
+      game.players[0].isBankrupt = true;
+      game.players[1].isBankrupt = true;
+      game.players[2].isBankrupt = true;
+      expect(game.checkGameEnd()).toBe(true);
+    });
+
+    it('should return false when more than one player is not bankrupt', () => {
+      game.init(4);
+      game.players[0].isBankrupt = true;
+      expect(game.checkGameEnd()).toBe(false);
+    });
+  });
+
+  describe('getState', () => {
+    it('should return game state', () => {
+      game.init(4);
+      const state = game.getState();
+      expect(state).toBeDefined();
+      expect(state.status).toBe(GAME_STATUS.PLAYING);
+      expect(state.players.length).toBe(4);
+      expect(state.turnCount).toBe(0);
+    });
+  });
+});

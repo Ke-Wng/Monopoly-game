@@ -1,0 +1,281 @@
+/* 面板样式 */
+
+/* 信息面板 - 放在棋盘中心镂空区域 */
+.info-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.5vw;
+  padding: 0.8vw;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.info-overlay > * {
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.75);
+  border-radius: var(--radius-sm);
+  backdrop-filter: blur(4px);
+}
+
+/* 当前玩家信息 - 跨两列顶部 */
+.current-player-info {
+  grid-column: 1 / -1;
+  padding: 0.3vw 0.5vw;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5vw;
+}
+
+.current-player-label {
+  font-size: 0.7vw;
+  color: var(--text-secondary);
+}
+
+.current-player-name {
+  font-size: 1vw;
+  font-weight: bold;
+  color: var(--color-warning);
+}
+
+/* 玩家面板 - 左侧 */
+.player-panel {
+  padding: 0.3vw;
+  overflow-y: auto;
+}
+
+.player-panel-title {
+  font-size: 0.7vw;
+  font-weight: bold;
+  color: var(--text-primary);
+  margin-bottom: 0.2vw;
+}
+
+.player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15vw;
+}
+
+.player-card {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  padding: 0.15vw 0.25vw;
+  display: flex;
+  align-items: center;
+  gap: 0.25vw;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.player-card.current {
+  border-color: var(--color-warning);
+  background: rgba(243, 156, 18, 0.1);
+}
+
+.player-card.bankrupt {
+  opacity: 0.5;
+}
+
+.player-color {
+  width: 0.9vw;
+  height: 0.9vw;
+  border-radius: 50%;
+  border: 1px solid white;
+  flex-shrink: 0;
+}
+
+.player-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-name {
+  font-weight: 600;
+  font-size: 0.6vw;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-money {
+  font-size: 0.5vw;
+  color: var(--color-warning);
+}
+
+.player-stats {
+  font-size: 0.45vw;
+  color: var(--text-secondary);
+}
+
+/* 骰子面板 - 右上 */
+.dice-panel {
+  padding: 0.3vw;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.dice-container {
+  display: flex;
+  gap: 0.3vw;
+  justify-content: center;
+  margin-bottom: 0.2vw;
+}
+
+.dice {
+  width: 2.5vw;
+  height: 2.5vw;
+  background: white;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2vw;
+  font-weight: bold;
+  color: var(--text-dark);
+  box-shadow: var(--shadow-md);
+  transition: all 0.3s ease;
+}
+
+.dice.rolling {
+  animation: diceRoll 0.5s ease-in-out;
+}
+
+@keyframes diceRoll {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(90deg) scale(1.1); }
+  50% { transform: rotate(180deg) scale(0.9); }
+  75% { transform: rotate(270deg) scale(1.1); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.dice-result {
+  font-size: 0.6vw;
+  color: var(--text-primary);
+  margin-bottom: 0.2vw;
+}
+
+.dice-double {
+  color: var(--color-warning);
+  font-weight: bold;
+}
+
+.roll-button {
+  width: 100%;
+  padding: 0.25vw 0.4vw;
+  font-size: 0.7vw;
+  background: linear-gradient(135deg, var(--color-secondary), #2980b9);
+  color: var(--text-light);
+  cursor: pointer;
+  border: none;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+}
+
+.roll-button:hover {
+  transform: scale(1.02);
+  box-shadow: var(--shadow-md);
+}
+
+.roll-button:disabled {
+  background: #555;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 操作面板 - 右下 */
+.action-panel {
+  padding: 0.3vw;
+}
+
+.action-panel-title {
+  font-size: 0.6vw;
+  font-weight: bold;
+  color: var(--text-primary);
+  margin-bottom: 0.15vw;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15vw;
+}
+
+.action-button {
+  flex: 1;
+  min-width: 0;
+  padding: 0.15vw 0.25vw;
+  font-size: 0.5vw;
+  white-space: nowrap;
+}
+
+/* 游戏日志 - 跨两列底部 */
+.game-log {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 6vw;
+}
+
+.game-log-title {
+  font-size: 0.55vw;
+  font-weight: bold;
+  color: var(--text-primary);
+  padding: 0.15vw 0.25vw;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.game-log-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.15vw;
+}
+
+.log-entry {
+  padding: 0.08vw 0.15vw;
+  font-size: 0.45vw;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1px;
+  line-height: 1.3;
+}
+
+.log-entry.dice {
+  color: var(--color-secondary);
+}
+
+.log-entry.move {
+  color: var(--text-secondary);
+}
+
+.log-entry.money {
+  color: var(--color-success);
+}
+
+.log-entry.rent {
+  color: var(--color-danger);
+}
+
+.log-entry.buy {
+  color: var(--color-warning);
+}
+
+.log-entry.card {
+  color: var(--color-info);
+}
+
+.log-entry.system {
+  color: var(--text-primary);
+  font-weight: 600;
+}
