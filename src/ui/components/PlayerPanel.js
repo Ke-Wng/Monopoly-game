@@ -37,7 +37,7 @@ export class PlayerPanel {
    * 更新玩家列表
    */
   update() {
-    const list = document.getElementById('player-list');
+    const list = this.element?.querySelector('.player-list') || document.getElementById('player-list');
     if (!list) return;
 
     list.innerHTML = '';

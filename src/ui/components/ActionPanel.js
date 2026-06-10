@@ -38,7 +38,7 @@ export class ActionPanel {
    * 更新操作按钮
    */
   update() {
-    const container = document.getElementById('action-buttons');
+    const container = this.element?.querySelector('.action-buttons') || document.getElementById('action-buttons');
     if (!container) return;
 
     container.innerHTML = '';
@@ -56,6 +56,11 @@ export class ActionPanel {
     // 玩家破产
     if (player.isBankrupt) {
       container.innerHTML = '<div style="color: var(--text-secondary); text-align: center;">已破产</div>';
+      const endTurnBtn = this.createButton('结束回合', 'primary', () => {
+        this.gameManager.endTurn();
+        this.onAction();
+      });
+      container.appendChild(endTurnBtn);
       return;
     }
 
@@ -130,9 +135,10 @@ export class ActionPanel {
       monopolyColors.forEach(color => {
         const properties = player.properties.filter(p => p.color === color);
         properties.forEach(prop => {
-          if (prop.houses < 4 && !prop.hotel) {
+          const buildAction = this.gameManager.getBuildAction(prop.id);
+          if (buildAction) {
             const buildBtn = this.createButton(
-              `建造 ${prop.name} (¥${prop.buildCost})`,
+              buildAction.label,
               'success',
               () => {
                 this.gameManager.buildHouse(prop.id);

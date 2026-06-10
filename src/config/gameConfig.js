@@ -28,14 +28,13 @@ export const SALARY = 200;
 export const DICE_CONFIG = {
   MIN: 1,
   MAX: 6,
-  COUNT: 2,
+  COUNT: 1,
 };
 
 // 监狱配置
 export const JAIL_CONFIG = {
   POSITION: 15,
   BAIL_AMOUNT: 50,
-  MAX_DOUBLE_ATTEMPTS: 3,
 };
 
 // 破产配置

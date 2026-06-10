@@ -18,7 +18,7 @@ export function randInt(min, max) {
  * @param {number} sides - 每个骰子的面数
  * @returns {object} 掷骰结果
  */
-export function rollDice(count = 2, sides = 6) {
+export function rollDice(count = 1, sides = 6) {
   const results = [];
   let total = 0;
 

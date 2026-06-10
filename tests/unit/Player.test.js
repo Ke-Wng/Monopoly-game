@@ -4,6 +4,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Player } from '../../src/core/Player.js';
+import { JAIL_POSITION } from '../../src/config/boardConfig.js';
 
 describe('Player', () => {
   let player;
@@ -62,6 +63,7 @@ describe('Player', () => {
       player.money = 100;
       const result = player.payMoney(200);
       expect(result).toBe(false);
+      expect(player.money).toBe(0);
       expect(player.isBankrupt).toBe(true);
     });
   });
@@ -118,7 +120,7 @@ describe('Player', () => {
     it('should send player to jail', () => {
       player.goToJail();
       expect(player.isInJail).toBe(true);
-      expect(player.position).toBe(15);
+      expect(player.position).toBe(JAIL_POSITION);
       expect(player.jailTurns).toBe(0);
     });
   });

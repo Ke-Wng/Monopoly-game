@@ -36,7 +36,7 @@ export class GameLog {
    * 更新日志列表
    */
   update() {
-    const list = document.getElementById('game-log-list');
+    const list = this.element?.querySelector('.game-log-list') || document.getElementById('game-log-list');
     if (!list) return;
 
     const logs = this.gameManager.getLogs();

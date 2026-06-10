@@ -9,7 +9,7 @@ import { Dice } from './Dice.js';
 import { Bank } from './Bank.js';
 import { CardDeck } from './CardDeck.js';
 import { INITIAL_MONEY, SALARY, GAME_STATUS, GAME_MODES } from '../config/gameConfig.js';
-import { SCENIC_CONFIG, OTHER_EFFECTS } from '../config/boardConfig.js';
+import { SCENIC_CONFIG, OTHER_EFFECTS, TRANSPORT_POSITIONS } from '../config/boardConfig.js';
 import { isValidPlayerCount, rollDice, randInt } from '../utils/helpers.js';
 
 export class Game {
@@ -69,21 +69,31 @@ export class Game {
    * @returns {number} 下一个玩家索引
    */
   getNextPlayerIndex() {
-    return (this.currentPlayerIndex + 1) % this.players.length;
+    if (this.players.length === 0) return 0;
+
+    let nextIndex = this.currentPlayerIndex;
+    for (let i = 0; i < this.players.length; i++) {
+      nextIndex = (nextIndex + 1) % this.players.length;
+      if (!this.players[nextIndex].isBankrupt) {
+        return nextIndex;
+      }
+    }
+
+    return this.currentPlayerIndex;
   }
 
   /**
    * 切换到下一个玩家
    */
   nextTurn() {
-    this.currentPlayerIndex = this.getNextPlayerIndex();
-    this.turnCount++;
-
     // 检查游戏是否结束
     if (this.checkGameEnd()) {
       this.endGame();
       return;
     }
+
+    this.currentPlayerIndex = this.getNextPlayerIndex();
+    this.turnCount++;
 
     this.emit('turnChange', {
       player: this.getCurrentPlayer(),
@@ -201,9 +211,9 @@ export class Game {
     } else if (owner.id !== player.id) {
       // 他人地产，支付租金
       const rent = this.calculateRent(tile, owner);
-      player.payMoney(rent);
-      owner.addMoney(rent);
-      this.emit('payRent', { player, owner, amount: rent, tile });
+      const paidAmount = this.payPlayer(player, rent);
+      owner.addMoney(paidAmount);
+      this.emit('payRent', { player, owner, amount: paidAmount, requestedAmount: rent, tile });
     }
   }
 
@@ -219,9 +229,9 @@ export class Game {
       this.emit('canBuy', { player, tile });
     } else if (owner.id !== player.id) {
       const rent = this.calculateTransportRent(tile, owner);
-      player.payMoney(rent);
-      owner.addMoney(rent);
-      this.emit('payRent', { player, owner, amount: rent, tile });
+      const paidAmount = this.payPlayer(player, rent);
+      owner.addMoney(paidAmount);
+      this.emit('payRent', { player, owner, amount: paidAmount, requestedAmount: rent, tile });
     }
   }
 
@@ -238,9 +248,9 @@ export class Game {
     } else if (owner.id !== player.id) {
       const diceResult = this.dice.lastResult.total;
       const rent = this.calculateUtilityRent(tile, owner, diceResult);
-      player.payMoney(rent);
-      owner.addMoney(rent);
-      this.emit('payRent', { player, owner, amount: rent, tile });
+      const paidAmount = this.payPlayer(player, rent);
+      owner.addMoney(paidAmount);
+      this.emit('payRent', { player, owner, amount: paidAmount, requestedAmount: rent, tile });
     }
   }
 
@@ -270,9 +280,9 @@ export class Game {
    * @param {object} tile - 格子配置
    */
   handleTax(player, tile) {
-    player.payMoney(tile.amount);
-    this.bank.addMoney(tile.amount);
-    this.emit('payTax', { player, amount: tile.amount });
+    const paidAmount = this.payPlayer(player, tile.amount);
+    this.bank.addMoney(paidAmount);
+    this.emit('payTax', { player, amount: paidAmount, requestedAmount: tile.amount });
   }
 
   /**
@@ -289,8 +299,9 @@ export class Game {
       player.addMoney(amount);
       this.emit('scenicIncome', { player, tile, amount });
     } else if (amount < 0) {
-      player.payMoney(Math.abs(amount));
-      this.emit('scenicExpense', { player, tile, amount: Math.abs(amount) });
+      const cost = Math.abs(amount);
+      const paidAmount = this.payPlayer(player, cost);
+      this.emit('scenicExpense', { player, tile, amount: paidAmount, requestedAmount: cost });
     } else {
       this.emit('scenicVisit', { player, tile });
     }
@@ -359,7 +370,7 @@ export class Game {
       return;
     }
 
-    player.payMoney(investAmount);
+    this.payPlayer(player, investAmount);
     const won = Math.random() < (tile.winChance || 0.5);
     if (won) {
       const winAmount = tile.winAmount || 200;
@@ -382,7 +393,7 @@ export class Game {
       return;
     }
 
-    player.payMoney(cost);
+    this.payPlayer(player, cost);
     player.insuranceActive = true;
     this.emit('insurance', { player, cost });
   }
@@ -399,7 +410,7 @@ export class Game {
       return;
     }
 
-    player.payMoney(cost);
+    this.payPlayer(player, cost);
     player.hasGetOutOfJailCard = true;
     this.emit('charity', { player, cost, reward: '出狱卡' });
   }
@@ -416,7 +427,7 @@ export class Game {
     if (change > 0) {
       player.addMoney(change);
     } else if (change < 0) {
-      player.payMoney(Math.abs(change));
+      this.payPlayer(player, Math.abs(change));
     }
     this.emit('stockMarket', { player, change });
   }
@@ -433,7 +444,7 @@ export class Game {
       return;
     }
 
-    player.payMoney(cost);
+    this.payPlayer(player, cost);
     const won = Math.random() < (tile.winChance || 0.1);
     if (won) {
       const winAmount = tile.winAmount || 1000;
@@ -455,7 +466,7 @@ export class Game {
       return;
     }
 
-    player.payMoney(cost);
+    this.payPlayer(player, cost);
     const result = rollDice(1, 6);
     let prize = 0;
 
@@ -490,8 +501,8 @@ export class Game {
    */
   handleAuction(player, tile) {
     const fee = tile.fee || 50;
-    player.payMoney(fee);
-    this.emit('auctionFee', { player, amount: fee });
+    const paidAmount = this.payPlayer(player, fee);
+    this.emit('auctionFee', { player, amount: paidAmount, requestedAmount: fee });
   }
 
   /**
@@ -503,27 +514,27 @@ export class Game {
     switch (card.effect) {
       case 'collect_money':
         if (card.perPlayer) {
-          const amount = card.amount * (this.players.length - 1);
-          player.addMoney(amount);
+          let amount = 0;
           this.players.forEach(p => {
             if (p.id !== player.id) {
-              p.payMoney(card.amount);
+              amount += this.payPlayer(p, card.amount);
             }
           });
+          player.addMoney(amount);
         } else {
           player.addMoney(card.amount);
         }
         break;
       case 'pay_money':
-        player.payMoney(card.amount);
-        this.bank.addMoney(card.amount);
+        this.bank.addMoney(this.payPlayer(player, card.amount));
         break;
       case 'move_to':
         if (card.target === 'nearest_transport') {
           this.moveToNearestTransport(player);
         } else {
-          // 确保正向移动并正确绕圈
-          const steps = ((card.target - player.position) % this.board.size + this.board.size) % this.board.size;
+          // 卡牌配置使用文档位置（1-60），运行时 position 使用数组索引（0-59）。
+          const targetPosition = card.target - 1;
+          const steps = ((targetPosition - player.position) % this.board.size + this.board.size) % this.board.size;
           this.movePlayer(player, steps);
         }
         break;
@@ -544,11 +555,10 @@ export class Game {
    * @param {Player} player - 玩家
    */
   moveToNearestTransport(player) {
-    const transportPositions = [10, 24, 33, 44];
-    let nearest = transportPositions[0];
+    let nearest = TRANSPORT_POSITIONS[0];
     let minDist = Infinity;
 
-    transportPositions.forEach(pos => {
+    TRANSPORT_POSITIONS.forEach(pos => {
       let dist = (pos - player.position + this.board.size) % this.board.size;
       if (dist === 0) dist = this.board.size; // 如果恰好在上面，绕一圈
       if (dist < minDist) {
@@ -557,8 +567,34 @@ export class Game {
       }
     });
 
-    const steps = (nearest - player.position + this.board.size) % this.board.size;
+    const steps = minDist;
     this.movePlayer(player, steps);
+
+    const tile = this.board.getTile(player.position);
+    const owner = this.findPropertyOwner(tile.id);
+    if (owner && owner.id !== player.id) {
+      const bonusRent = this.calculateTransportRent(tile, owner);
+      const paidAmount = this.payPlayer(player, bonusRent);
+      owner.addMoney(paidAmount);
+      this.emit('payRent', { player, owner, amount: paidAmount, requestedAmount: bonusRent, tile });
+    }
+  }
+
+  /**
+   * 支付指定金额；资金不足时支付剩余现金并破产。
+   * @param {Player} player - 付款玩家
+   * @param {number} amount - 应付金额
+   * @returns {number} 实际支付金额
+   */
+  payPlayer(player, amount) {
+    const wasBankrupt = player.isBankrupt;
+    const available = Math.max(player.money, 0);
+    const paidAmount = Math.min(available, amount);
+    player.payMoney(amount);
+    if (!wasBankrupt && player.isBankrupt) {
+      this.emit('playerBankrupt', { player });
+    }
+    return paidAmount;
   }
 
   /**
@@ -582,16 +618,15 @@ export class Game {
       // 3回合后强制出狱
       player.getOutOfJail();
       this.emit('getOutOfJail', { player, method: 'force' });
-      // 出狱后掷骰移动
+      // 出狱后掷骰，移动仍由 UI 流程统一触发，避免重复移动。
       const result = this.dice.roll();
       this.emit('diceRoll', { player, result });
-      this.movePlayer(player, result.total);
       return { ...result, escaped: true };
     }
 
     // 仍在狱中，跳过回合
     this.emit('jailWait', { player, turnsLeft: 3 - player.jailTurns });
-    return { escaped: false };
+    return { escaped: false, skipMove: true };
   }
 
   /**

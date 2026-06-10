@@ -30,9 +30,10 @@ describe('helpers', () => {
   describe('rollDice', () => {
     it('should roll dice with default parameters', () => {
       const result = rollDice();
-      expect(result.results.length).toBe(2);
-      expect(result.total).toBeGreaterThanOrEqual(2);
-      expect(result.total).toBeLessThanOrEqual(12);
+      expect(result.results.length).toBe(1);
+      expect(result.total).toBeGreaterThanOrEqual(1);
+      expect(result.total).toBeLessThanOrEqual(6);
+      expect(result.isDouble).toBe(false);
     });
 
     it('should roll dice with custom parameters', () => {
@@ -42,11 +43,10 @@ describe('helpers', () => {
       expect(result.total).toBeLessThanOrEqual(12);
     });
 
-    it('should detect double', () => {
-      // 运行多次以确保能检测到双骰
+    it('should detect double when rolling two dice explicitly', () => {
       let foundDouble = false;
       for (let i = 0; i < 100; i++) {
-        const result = rollDice();
+        const result = rollDice(2, 6);
         if (result.isDouble) {
           foundDouble = true;
           expect(result.results[0]).toBe(result.results[1]);

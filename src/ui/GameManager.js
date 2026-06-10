@@ -11,6 +11,10 @@ export class GameManager {
     this.pendingAction = null;
     this.hasRolledThisTurn = false;
     this.setupEventListeners();
+
+    if (this.game.players.length > 0) {
+      this.addLog(`游戏开始！${this.game.players.length}人局`, 'system');
+    }
   }
 
   /**
@@ -45,10 +49,20 @@ export class GameManager {
     });
 
     this.game.on('payRent', (data) => {
+      const suffix = data.requestedAmount && data.amount < data.requestedAmount
+        ? `（应付 ${data.requestedAmount} 元，已破产）`
+        : '';
       this.addLog(
-        `${data.player.name} 向 ${data.owner.name} 支付 ${data.amount} 元租金`,
+        `${data.player.name} 向 ${data.owner.name} 支付 ${data.amount} 元租金${suffix}`,
         'rent'
       );
+    });
+
+    this.game.on('payTax', (data) => {
+      const suffix = data.requestedAmount && data.amount < data.requestedAmount
+        ? `（应付 ${data.requestedAmount} 元，已破产）`
+        : '';
+      this.addLog(`${data.player.name} 支付 ${data.amount} 元税款${suffix}`, 'rent');
     });
 
     this.game.on('buyProperty', (data) => {
@@ -71,7 +85,10 @@ export class GameManager {
     });
 
     this.game.on('scenicExpense', (data) => {
-      this.addLog(`${data.player.name} 到达 ${data.tile.name}，支付 ${data.amount} 元门票`, 'rent');
+      const suffix = data.requestedAmount && data.amount < data.requestedAmount
+        ? `（应付 ${data.requestedAmount} 元，已破产）`
+        : '';
+      this.addLog(`${data.player.name} 到达 ${data.tile.name}，支付 ${data.amount} 元门票${suffix}`, 'rent');
     });
 
     this.game.on('scenicVisit', (data) => {
@@ -129,7 +146,10 @@ export class GameManager {
     });
 
     this.game.on('auctionFee', (data) => {
-      this.addLog(`${data.player.name} 到达拍卖行，支付 ${data.amount} 元手续费`, 'rent');
+      const suffix = data.requestedAmount && data.amount < data.requestedAmount
+        ? `（应付 ${data.requestedAmount} 元，已破产）`
+        : '';
+      this.addLog(`${data.player.name} 到达拍卖行，支付 ${data.amount} 元手续费${suffix}`, 'rent');
     });
 
     this.game.on('goToJail', (data) => {
@@ -143,6 +163,10 @@ export class GameManager {
 
     this.game.on('jailWait', (data) => {
       this.addLog(`${data.player.name} 在狱中等待，剩余 ${data.turnsLeft} 回合`, 'system');
+    });
+
+    this.game.on('playerBankrupt', (data) => {
+      this.addLog(`${data.player.name} 破产，退出后续回合`, 'system');
     });
 
     this.game.on('turnChange', (data) => {
@@ -207,8 +231,8 @@ export class GameManager {
   confirmCard() {
     if (!this.pendingAction || this.pendingAction.type !== 'card') return;
     const { player, card } = this.pendingAction;
-    this.game.executeCard(player, card);
     this.pendingAction = null;
+    this.game.executeCard(player, card);
     this.onUpdate();
   }
 
@@ -216,22 +240,58 @@ export class GameManager {
    * 建造房屋
    * @param {number} tileId - 格子ID
    */
-  buildHouse(tileId) {
+  getBuildAction(tileId) {
     const player = this.game.getCurrentPlayer();
     const tile = this.game.board.getTileById(tileId);
-    if (!tile) return false;
+    if (!tile || tile.type !== 'property') return null;
 
     const property = player.getProperty(tileId);
-    if (!property) return false;
+    if (!property || property.hotel) return null;
 
     const colorGroup = this.game.board.getAllProperties().filter(t => t.color === tile.color);
     const buildCost = tile.buildCost || 50;
 
-    if (player.money < buildCost) return false;
-    if (property.houses >= 4 && property.hotel) return false;
+    if (!player.hasMonopoly(tile.color) || player.money < buildCost) return null;
 
-    player.payMoney(buildCost);
+    const groupProperties = colorGroup
+      .map(groupTile => player.getProperty(groupTile.id))
+      .filter(Boolean);
+
+    if (groupProperties.length !== colorGroup.length) return null;
+
+    const houseCounts = groupProperties.map(groupProperty => groupProperty.houses || 0);
+    const minHouses = Math.min(...houseCounts);
+
     if (property.houses < 4) {
+      if (property.houses !== minHouses) return null;
+      return {
+        type: 'house',
+        cost: buildCost,
+        label: `建造 ${tile.name} (¥${buildCost})`,
+      };
+    }
+
+    if (property.houses === 4 && groupProperties.every(groupProperty => groupProperty.houses === 4 && !groupProperty.hotel)) {
+      return {
+        type: 'hotel',
+        cost: buildCost,
+        label: `升级酒店 ${tile.name} (¥${buildCost})`,
+      };
+    }
+
+    return null;
+  }
+
+  buildHouse(tileId) {
+    const player = this.game.getCurrentPlayer();
+    const tile = this.game.board.getTileById(tileId);
+    const property = player.getProperty(tileId);
+    const buildAction = this.getBuildAction(tileId);
+
+    if (!tile || !property || !buildAction) return false;
+
+    player.payMoney(buildAction.cost);
+    if (buildAction.type === 'house') {
       property.houses++;
     } else {
       property.hotel = true;

@@ -4,7 +4,9 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Game } from '../../src/core/Game.js';
+import { GameManager } from '../../src/ui/GameManager.js';
 import { GAME_STATUS } from '../../src/config/gameConfig.js';
+import { JAIL_POSITION } from '../../src/config/boardConfig.js';
 
 describe('Game', () => {
   let game;
@@ -92,6 +94,34 @@ describe('Game', () => {
       });
       game.nextTurn();
       expect(eventFired).toBe(true);
+    });
+
+    it('should skip bankrupt players', () => {
+      game.init(4);
+      game.players[1].isBankrupt = true;
+
+      game.nextTurn();
+
+      expect(game.currentPlayerIndex).toBe(2);
+    });
+
+    it('should end the game before advancing when only one player remains active', () => {
+      game.init(4);
+      game.players[1].isBankrupt = true;
+      game.players[2].isBankrupt = true;
+      game.players[3].isBankrupt = true;
+
+      let winner = null;
+      game.on('gameEnd', (data) => {
+        winner = data.winner;
+      });
+
+      game.nextTurn();
+
+      expect(game.status).toBe(GAME_STATUS.FINISHED);
+      expect(game.winner).toBe(game.players[0]);
+      expect(winner).toBe(game.players[0]);
+      expect(game.currentPlayerIndex).toBe(0);
     });
   });
 
@@ -191,6 +221,129 @@ describe('Game', () => {
       });
       game.buyProperty(player, tile);
       expect(eventFired).toBe(true);
+    });
+  });
+
+  describe('payment settlement', () => {
+    it('should only transfer the cash a bankrupt player can actually pay as rent', () => {
+      game.init(4);
+      const owner = game.players[0];
+      const payer = game.players[1];
+      const tile = game.board.getTileById(2);
+
+      game.buyProperty(owner, tile);
+      payer.money = 1;
+      owner.money = 1000;
+
+      game.handleProperty(payer, tile);
+
+      expect(payer.money).toBe(0);
+      expect(payer.isBankrupt).toBe(true);
+      expect(owner.money).toBe(1001);
+    });
+
+    it('should emit playerBankrupt once when a player cannot pay', () => {
+      game.init(4);
+      const player = game.players[1];
+      player.money = 10;
+
+      let bankruptEvents = 0;
+      game.on('playerBankrupt', () => {
+        bankruptEvents++;
+      });
+
+      expect(game.payPlayer(player, 20)).toBe(10);
+      expect(game.payPlayer(player, 20)).toBe(0);
+      expect(bankruptEvents).toBe(1);
+    });
+  });
+
+  describe('card movement', () => {
+    it('should move to document position 1 when card targets GO', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.position = 10;
+      player.money = 1500;
+
+      game.executeCard(player, { effect: 'move_to', target: 1 });
+
+      expect(player.position).toBe(0);
+      expect(player.money).toBe(1700);
+    });
+
+    it('should move to nearest transport and pay double rent when owned', () => {
+      game.init(4);
+      const owner = game.players[0];
+      const player = game.players[1];
+      const station = game.board.getTile(9);
+
+      game.buyProperty(owner, station);
+      player.position = 6;
+      player.money = 1500;
+      owner.money = 1300;
+
+      game.executeCard(player, { effect: 'move_to', target: 'nearest_transport' });
+
+      expect(player.position).toBe(9);
+      expect(player.money).toBe(1450);
+      expect(owner.money).toBe(1350);
+    });
+  });
+
+  describe('jail', () => {
+    it('should send player to the runtime position for document position 15', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+
+      game.sendToJail(player);
+
+      expect(player.isInJail).toBe(true);
+      expect(player.position).toBe(JAIL_POSITION);
+    });
+
+    it('should not move the player while waiting in jail', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      game.sendToJail(player);
+
+      const result = game.rollDice();
+
+      expect(result.skipMove).toBe(true);
+      expect(player.position).toBe(JAIL_POSITION);
+      expect(player.jailTurns).toBe(1);
+    });
+  });
+
+  describe('building', () => {
+    it('should require even building across a monopoly group', () => {
+      game.init(4);
+      const manager = new GameManager(game, () => {});
+      const player = game.getCurrentPlayer();
+
+      [2, 3, 4].forEach(id => game.buyProperty(player, game.board.getTileById(id)));
+
+      expect(manager.buildHouse(2)).toBe(true);
+      expect(manager.getBuildAction(2)).toBeNull();
+      expect(manager.getBuildAction(3)).toBeDefined();
+      expect(manager.getBuildAction(4)).toBeDefined();
+    });
+
+    it('should upgrade to hotel after all properties have four houses', () => {
+      game.init(4);
+      const manager = new GameManager(game, () => {});
+      const player = game.getCurrentPlayer();
+      player.money = 5000;
+
+      [2, 3, 4].forEach(id => game.buyProperty(player, game.board.getTileById(id)));
+      for (let round = 0; round < 4; round++) {
+        [2, 3, 4].forEach(id => {
+          expect(manager.buildHouse(id)).toBe(true);
+        });
+      }
+
+      expect(manager.getBuildAction(2)?.type).toBe('hotel');
+      expect(manager.buildHouse(2)).toBe(true);
+      expect(player.getProperty(2).hotel).toBe(true);
     });
   });
 

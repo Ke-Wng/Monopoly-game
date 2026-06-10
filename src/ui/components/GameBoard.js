@@ -12,8 +12,9 @@ import { GameLog } from './GameLog.js';
 import { Modal } from './Modal.js';
 
 export class GameBoard {
-  constructor(gameManager) {
+  constructor(gameManager, onGameOver = null) {
     this.gameManager = gameManager;
+    this.onGameOver = onGameOver;
     this.element = null;
 
     // 子组件
@@ -53,6 +54,13 @@ export class GameBoard {
 
     game.on('turnChange', () => {
       this.update();
+    });
+
+    game.on('gameEnd', (data) => {
+      this.update();
+      if (this.onGameOver) {
+        this.onGameOver(data.winner);
+      }
     });
   }
 
@@ -108,6 +116,13 @@ export class GameBoard {
    */
   renderCurrentPlayerInfo() {
     const player = this.gameManager.getCurrentPlayer();
+    if (!player) {
+      return `
+        <div class="current-player-label">游戏结束</div>
+        <div class="current-player-name">等待结算</div>
+      `;
+    }
+
     return `
       <div class="current-player-label">当前回合</div>
       <div class="current-player-name">${player.name}</div>
@@ -119,6 +134,7 @@ export class GameBoard {
    */
   onDiceRolled(data) {
     const { player, result } = data;
+    if (result.skipMove) return;
     this.gameManager.movePlayer(result.total);
     this.update();
   }
@@ -189,9 +205,11 @@ export class GameBoard {
           text: '确认',
           className: 'primary',
           onClick: () => {
-            this.gameManager.confirmCard();
             this.cardModal.hide();
-            this.gameManager.endTurn();
+            this.gameManager.confirmCard();
+            if (!this.gameManager.pendingAction) {
+              this.gameManager.endTurn();
+            }
           },
         },
       ]

@@ -4,7 +4,7 @@
  */
 
 import { PLAYER_CONFIG } from '../config/gameConfig.js';
-import { getPropertiesByColor } from '../config/boardConfig.js';
+import { JAIL_POSITION, getPropertiesByColor } from '../config/boardConfig.js';
 import { calculateTotalAssets } from '../utils/helpers.js';
 
 export class Player {
@@ -54,6 +54,7 @@ export class Player {
    */
   payMoney(amount) {
     if (this.money < amount) {
+      this.money = 0;
       this.isBankrupt = true;
       return false;
     }
@@ -148,7 +149,7 @@ export class Player {
    */
   goToJail() {
     this.isInJail = true;
-    this.position = 15;
+    this.position = JAIL_POSITION;
     this.jailTurns = 0;
     this.doubleCount = 0;
   }

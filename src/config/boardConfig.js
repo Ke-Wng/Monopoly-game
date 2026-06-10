@@ -110,6 +110,10 @@ export const UTILITY_MULTIPLIER = {
   2: 10,
 };
 
+// 文档位置使用 1-60，运行时 position 使用 0-59。
+export const JAIL_POSITION = 14;
+export const TRANSPORT_POSITIONS = [9, 23, 32, 43];
+
 // 景点门票配置
 export const SCENIC_CONFIG = {
   PARK: { income: 0 },        // 公园：免费

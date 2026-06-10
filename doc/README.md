@@ -20,7 +20,7 @@
 | [game-rules.md](./game-rules.md) | 🎯 完整游戏规则（准备、流程、地产、交易、胜利条件等） |
 | [board-squares.md](./board-squares.md) | 🗺️ 全部60格内容详情 |
 | [cards.md](./cards.md) | 🃏 全部卡牌详情（命运卡5张 + 机会卡5张） |
-| [maps.md](./maps.md) | 🌍 地图形状设计（正方形/五边形/六边形布局） |
+| [maps.md](./maps.md) | 🌍 地图形状设计（长方形/五边形/六边形布局） |
 
 ## 快速参考
 

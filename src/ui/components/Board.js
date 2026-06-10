@@ -98,20 +98,20 @@ export class Board {
       });
     }
 
-    // 底部：位置 30-49，从右到左（row=12, col=19..1）
-    for (let i = 0; i < COLS - 1; i++) {
+    // 底部：位置 30-49，从右到左（row=12, col=20..1）
+    for (let i = 0; i < COLS; i++) {
       layout.push({
         position: COLS + (ROWS - 2) + i,
         row: ROWS,
-        col: COLS - 1 - i,
-        positionClass: i === COLS - 2 ? 'tile-corner' : 'tile-edge',
+        col: COLS - i,
+        positionClass: i === COLS - 1 ? 'tile-corner' : 'tile-edge',
       });
     }
 
     // 左侧：位置 50-59，从下到上（col=1, row=11..2）
     for (let i = 0; i < ROWS - 2; i++) {
       layout.push({
-        position: COLS + (ROWS - 2) + (COLS - 1) + i,
+        position: COLS + (ROWS - 2) + COLS + i,
         row: ROWS - 1 - i,
         col: 1,
         positionClass: i === ROWS - 3 ? 'tile-corner' : 'tile-edge',

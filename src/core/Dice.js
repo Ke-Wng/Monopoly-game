@@ -17,7 +17,7 @@ export class Dice {
    * @returns {object} 掷骰结果
    */
   roll() {
-    const result = rollDice(1, DICE_CONFIG.MAX);
+    const result = rollDice(DICE_CONFIG.COUNT, DICE_CONFIG.MAX);
     this.lastResult = result;
     this.history.push(result);
     return result;

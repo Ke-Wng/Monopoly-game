@@ -16,6 +16,9 @@ export class DicePanel {
     this.gameManager.game.on('turnChange', () => {
       this.hasRolled = false;
       this.lastResult = null;
+      if (this.currentDice) {
+        this.currentDice.textContent = '🎲';
+      }
       this.update();
     });
   }
@@ -63,6 +66,10 @@ export class DicePanel {
     if (result) {
       this.hasRolled = true;
       this.lastResult = result;
+      if (result.skipMove) {
+        this.update();
+        return;
+      }
       // 播放动画
       this.currentDice.classList.add('rolling');
       this.currentDice.textContent = '🎲';
@@ -77,10 +84,12 @@ export class DicePanel {
   update() {
     const game = this.gameManager.game;
     const player = this.gameManager.getCurrentPlayer();
-    const diceResult = document.getElementById('dice-result');
+    const diceResult = this.element?.querySelector('.dice-result') || document.getElementById('dice-result');
 
     if (diceResult) {
-      if (this.lastResult) {
+      if (this.lastResult?.skipMove) {
+        diceResult.textContent = '狱中等待';
+      } else if (this.lastResult) {
         diceResult.textContent = `点数: ${this.lastResult.total}`;
       } else {
         diceResult.textContent = '';
