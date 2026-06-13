@@ -20,22 +20,17 @@ export const TILE_TYPES = {
   OTHER: 'other',
 };
 
-// 地产颜色组
+// 地产颜色组（6组，每组2格，共12格地产）
 export const PROPERTY_COLORS = {
   BROWN: 'brown',
   LIGHT_BLUE: 'light_blue',
   PINK: 'pink',
   ORANGE: 'orange',
   RED: 'red',
-  YELLOW: 'yellow',
   GREEN: 'green',
-  DARK_BLUE: 'dark_blue',
-  PURPLE: 'purple',
-  GOLD: 'gold',
-  SILVER: 'silver',
 };
 
-// 颜色组配置
+// 颜色组配置（仅保留6组）
 export const COLOR_GROUP_CONFIG = {
   [PROPERTY_COLORS.BROWN]: {
     name: '棕色',
@@ -57,28 +52,8 @@ export const COLOR_GROUP_CONFIG = {
     name: '红色',
     buildCost: 150,
   },
-  [PROPERTY_COLORS.YELLOW]: {
-    name: '黄色',
-    buildCost: 150,
-  },
   [PROPERTY_COLORS.GREEN]: {
     name: '绿色',
-    buildCost: 200,
-  },
-  [PROPERTY_COLORS.DARK_BLUE]: {
-    name: '深蓝',
-    buildCost: 200,
-  },
-  [PROPERTY_COLORS.PURPLE]: {
-    name: '紫色',
-    buildCost: 100,
-  },
-  [PROPERTY_COLORS.GOLD]: {
-    name: '金色',
-    buildCost: 200,
-  },
-  [PROPERTY_COLORS.SILVER]: {
-    name: '银色',
     buildCost: 200,
   },
 };
@@ -96,12 +71,11 @@ export const RENT_MULTIPLIERS = {
 // 垄断加成
 export const MONOPOLY_MULTIPLIER = 2;
 
-// 交通设施租金
+// 交通设施租金（3个交通设施）
 export const TRANSPORT_RENT = {
   1: 25,
   2: 50,
   3: 100,
-  4: 200,
 };
 
 // 公共设施租金倍数
@@ -110,9 +84,11 @@ export const UTILITY_MULTIPLIER = {
   2: 10,
 };
 
-// 文档位置使用 1-60，运行时 position 使用 0-59。
-export const JAIL_POSITION = 14;
-export const TRANSPORT_POSITIONS = [9, 23, 32, 43];
+// 文档位置使用 1-40，运行时 position 使用 0-39。
+// 12×10 棋盘：顶行0-11 → 右列12-19 → 底行20-31 → 左列32-39
+// 四个角: 0=起点, 11=监狱, 20=免费停车, 31=进监狱
+export const JAIL_POSITION = 11;
+export const TRANSPORT_POSITIONS = [5, 16, 24];
 
 // 景点门票配置
 export const SCENIC_CONFIG = {
@@ -136,16 +112,21 @@ export const OTHER_EFFECTS = {
   BANK_INTEREST: 'bank_interest',   // 银行：收取100元利息
 };
 
-// 60个格子定义（以设计文档为准）
+// ============================================================
+// 40个格子定义（按12×10棋盘环绕顺序排列）
+// 顶行(0-11) → 右列(12-19) → 底行(20-31) → 左列(32-39)
+// 四个角: 0=起点, 11=监狱, 20=免费停车, 31=进监狱
+// ============================================================
 export const TILES = [
-  // 位置1: 起点
+  // ========== 顶行 (索引 0-11, 12格) ==========
+  // 位置1: 起点（左上角）
   {
     id: 1,
     name: '起点',
     type: TILE_TYPES.START,
     description: '经过或落在起点时收取200元工资',
   },
-  // 位置2: 老街坊 - 棕色
+  // 棕色地产组 (2格)
   {
     id: 2,
     name: '老街坊',
@@ -156,9 +137,15 @@ export const TILES = [
     buildCost: 50,
     description: '老旧但充满生活气息的居民区',
   },
-  // 位置3: 胡同口 - 棕色
+  // 机会卡
   {
     id: 3,
+    name: '机会卡',
+    type: TILE_TYPES.CHANCE,
+    description: '抽取一张机会卡，立即执行',
+  },
+  {
+    id: 4,
     name: '胡同口',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.BROWN,
@@ -167,27 +154,25 @@ export const TILES = [
     buildCost: 50,
     description: '热闹的胡同入口，小吃摊林立',
   },
-  // 位置4: 菜市场 - 棕色
-  {
-    id: 4,
-    name: '菜市场',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.BROWN,
-    price: 80,
-    baseRent: 4,
-    buildCost: 50,
-    description: '早市最热闹的地方，人流量大',
-  },
-  // 位置5: 命运卡
+  // 所得税
   {
     id: 5,
-    name: '命运卡',
-    type: TILE_TYPES.FATE,
-    description: '抽取一张命运卡，立即执行',
+    name: '所得税',
+    type: TILE_TYPES.TAX,
+    amount: 200,
+    description: '向银行支付200元所得税',
   },
-  // 位置6: 学校路 - 浅蓝
+  // 交通-火车站
   {
     id: 6,
+    name: '火车站',
+    type: TILE_TYPES.TRANSPORT,
+    price: 200,
+    description: '城市主要火车站，连接东西南北',
+  },
+  // 浅蓝地产组 (2格)
+  {
+    id: 7,
     name: '学校路',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.LIGHT_BLUE,
@@ -196,9 +181,15 @@ export const TILES = [
     buildCost: 50,
     description: '靠近重点学校，学区房热门地段',
   },
-  // 位置7: 图书馆街 - 浅蓝
+  // 命运卡
   {
-    id: 7,
+    id: 8,
+    name: '命运卡',
+    type: TILE_TYPES.FATE,
+    description: '抽取一张命运卡，立即执行',
+  },
+  {
+    id: 9,
     name: '图书馆街',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.LIGHT_BLUE,
@@ -207,36 +198,34 @@ export const TILES = [
     buildCost: 50,
     description: '文化气息浓厚，安静宜居',
   },
-  // 位置8: 公园旁 - 浅蓝
-  {
-    id: 8,
-    name: '公园旁',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.LIGHT_BLUE,
-    price: 120,
-    baseRent: 6,
-    buildCost: 50,
-    description: '紧邻城市公园，环境优美',
-  },
-  // 位置9: 所得税
-  {
-    id: 9,
-    name: '所得税',
-    type: TILE_TYPES.TAX,
-    amount: 200,
-    description: '向银行支付200元所得税',
-  },
-  // 位置10: 火车站
+  // 景点-故宫
   {
     id: 10,
-    name: '火车站',
-    type: TILE_TYPES.TRANSPORT,
-    price: 200,
-    description: '城市主要火车站，连接东西南北',
+    name: '故宫',
+    type: TILE_TYPES.SCENIC,
+    scenicType: 'PARK',
+    description: '免费参观，感受历史文化',
   },
-  // 位置11: 商业街 - 粉色
+  // 趣味-彩票站
   {
     id: 11,
+    name: '彩票站',
+    type: TILE_TYPES.OTHER,
+    effect: OTHER_EFFECTS.LOTTERY,
+    description: '免费抽奖，掷骰决定奖金(0-200元)',
+  },
+  // 监狱（右上角）
+  {
+    id: 12,
+    name: '监狱',
+    type: TILE_TYPES.JAIL,
+    description: '探访状态：只是路过；入狱状态：被送入监狱',
+  },
+
+  // ========== 右列 (索引 12-19, 8格) ==========
+  // 粉色地产组 (2格)
+  {
+    id: 13,
     name: '商业街',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.PINK,
@@ -245,9 +234,16 @@ export const TILES = [
     buildCost: 100,
     description: '繁华的商业步行街',
   },
-  // 位置12: 步行街 - 粉色
+  // 公共设施-电力公司
   {
-    id: 12,
+    id: 14,
+    name: '电力公司',
+    type: TILE_TYPES.UTILITY,
+    price: 150,
+    description: '城市供电中心',
+  },
+  {
+    id: 15,
     name: '步行街',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.PINK,
@@ -256,34 +252,28 @@ export const TILES = [
     buildCost: 100,
     description: '人流密集的购物天堂',
   },
-  // 位置13: 美食城 - 粉色
-  {
-    id: 13,
-    name: '美食城',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.PINK,
-    price: 160,
-    baseRent: 10,
-    buildCost: 100,
-    description: '汇集各地美食的综合美食广场',
-  },
-  // 位置14: 机会卡
-  {
-    id: 14,
-    name: '机会卡',
-    type: TILE_TYPES.CHANCE,
-    description: '抽取一张机会卡，立即执行',
-  },
-  // 位置15: 监狱/探访
-  {
-    id: 15,
-    name: '监狱',
-    type: TILE_TYPES.JAIL,
-    description: '探访状态：只是路过；入狱状态：被送入监狱',
-  },
-  // 位置16: 电影院 - 橙色
+  // 趣味-神秘宝箱
   {
     id: 16,
+    name: '神秘宝箱',
+    type: TILE_TYPES.OTHER,
+    effect: OTHER_EFFECTS.INVEST,
+    investAmount: 50,
+    winChance: 0.5,
+    winAmount: 150,
+    description: '花50元开宝箱，50%获得150元',
+  },
+  // 交通-地铁站
+  {
+    id: 17,
+    name: '地铁站',
+    type: TILE_TYPES.TRANSPORT,
+    price: 200,
+    description: '地铁换乘枢纽站',
+  },
+  // 橙色地产组 (2格)
+  {
+    id: 18,
     name: '电影院',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.ORANGE,
@@ -292,9 +282,15 @@ export const TILES = [
     buildCost: 100,
     description: '老电影院改造的娱乐综合体',
   },
-  // 位置17: 游乐场 - 橙色
+  // 命运卡
   {
-    id: 17,
+    id: 19,
+    name: '命运卡',
+    type: TILE_TYPES.FATE,
+    description: '抽取一张命运卡，立即执行',
+  },
+  {
+    id: 20,
     name: '游乐场',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.ORANGE,
@@ -303,36 +299,18 @@ export const TILES = [
     buildCost: 100,
     description: '大型主题游乐场，周末人气爆棚',
   },
-  // 位置18: 广场 - 景点
-  {
-    id: 18,
-    name: '广场',
-    type: TILE_TYPES.SCENIC,
-    scenicType: 'PLAZA',
-    description: '收取50元门票',
-  },
-  // 位置19: 电力公司
-  {
-    id: 19,
-    name: '电力公司',
-    type: TILE_TYPES.UTILITY,
-    price: 150,
-    description: '城市供电中心',
-  },
-  // 位置20: 投资 - 其他
-  {
-    id: 20,
-    name: '投资',
-    type: TILE_TYPES.OTHER,
-    effect: OTHER_EFFECTS.INVEST,
-    investAmount: 100,
-    winChance: 0.5,
-    winAmount: 200,
-    description: '投资100元，50%获得200元',
-  },
-  // 位置21: 科技园 - 红色
+
+  // ========== 底行 (索引 20-31, 12格, 从右到左) ==========
+  // 免费停车（右下角）
   {
     id: 21,
+    name: '免费停车',
+    type: TILE_TYPES.FREE_PARKING,
+    description: '安全停留，无特殊效果',
+  },
+  // 红色地产组 (2格)
+  {
+    id: 22,
     name: '科技园',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.RED,
@@ -341,9 +319,15 @@ export const TILES = [
     buildCost: 150,
     description: '高新技术企业孵化基地',
   },
-  // 位置22: 医院路 - 红色
+  // 机会卡
   {
-    id: 22,
+    id: 23,
+    name: '机会卡',
+    type: TILE_TYPES.CHANCE,
+    description: '抽取一张机会卡，立即执行',
+  },
+  {
+    id: 24,
     name: '医院路',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.RED,
@@ -352,77 +336,35 @@ export const TILES = [
     buildCost: 150,
     description: '三甲医院所在地，交通便利',
   },
-  // 位置23: 命运卡
+  // 交通-机场
   {
-    id: 23,
-    name: '命运卡',
-    type: TILE_TYPES.FATE,
-    description: '抽取一张命运卡，立即执行',
-  },
-  // 位置24: 机场
-  {
-    id: 24,
+    id: 25,
     name: '机场',
     type: TILE_TYPES.TRANSPORT,
     price: 200,
     description: '国际机场，连接世界各地',
   },
-  // 位置25: 使馆区 - 黄色
-  {
-    id: 25,
-    name: '使馆区',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.YELLOW,
-    price: 260,
-    baseRent: 22,
-    buildCost: 150,
-    description: '各国使馆聚集，安保严格',
-  },
-  // 位置26: 外交路 - 黄色
+  // 景点-长城
   {
     id: 26,
-    name: '外交路',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.YELLOW,
-    price: 260,
-    baseRent: 22,
-    buildCost: 150,
-    description: '外交公寓和国际学校',
+    name: '长城',
+    type: TILE_TYPES.SCENIC,
+    scenicType: 'MUSEUM',
+    description: '收取30元门票',
   },
-  // 位置27: 剧院 - 景点
+  // 趣味-股票交易所
   {
     id: 27,
-    name: '剧院',
-    type: TILE_TYPES.SCENIC,
-    scenicType: 'THEATER',
-    description: '支付100元门票',
+    name: '股票交易所',
+    type: TILE_TYPES.OTHER,
+    effect: OTHER_EFFECTS.STOCK,
+    min: -100,
+    max: 200,
+    description: '随机涨跌(-100到+200元)',
   },
-  // 位置28: 机会卡
+  // 绿色地产组 (2格)
   {
     id: 28,
-    name: '机会卡',
-    type: TILE_TYPES.CHANCE,
-    description: '抽取一张机会卡，立即执行',
-  },
-  // 位置29: 免费停车
-  {
-    id: 29,
-    name: '免费停车',
-    type: TILE_TYPES.FREE_PARKING,
-    description: '安全停留，无特殊效果',
-  },
-  // 位置30: 保险 - 其他
-  {
-    id: 30,
-    name: '保险',
-    type: TILE_TYPES.OTHER,
-    effect: OTHER_EFFECTS.INSURANCE,
-    cost: 50,
-    description: '支付50元，下次受伤获赔偿',
-  },
-  // 位置31: 海滨大道 - 绿色
-  {
-    id: 31,
     name: '海滨大道',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.GREEN,
@@ -431,9 +373,16 @@ export const TILES = [
     buildCost: 200,
     description: '临海黄金地段，海景一流',
   },
-  // 位置32: 湖畔花园 - 绿色
+  // 公共设施-自来水厂
   {
-    id: 32,
+    id: 29,
+    name: '自来水厂',
+    type: TILE_TYPES.UTILITY,
+    price: 150,
+    description: '城市供水中心',
+  },
+  {
+    id: 30,
     name: '湖畔花园',
     type: TILE_TYPES.PROPERTY,
     color: PROPERTY_COLORS.GREEN,
@@ -442,255 +391,93 @@ export const TILES = [
     buildCost: 200,
     description: '湖景别墅区，环境幽静',
   },
-  // 位置33: 港口
+  // 命运卡
   {
-    id: 33,
-    name: '港口',
-    type: TILE_TYPES.TRANSPORT,
-    price: 200,
-    description: '国际贸易港口',
-  },
-  // 位置34: 帝王大厦 - 深蓝
-  {
-    id: 34,
-    name: '帝王大厦',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.DARK_BLUE,
-    price: 350,
-    baseRent: 35,
-    buildCost: 200,
-    description: '城市地标建筑，顶层观景台',
-  },
-  // 位置35: 皇宫广场 - 深蓝
-  {
-    id: 35,
-    name: '皇宫广场',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.DARK_BLUE,
-    price: 350,
-    baseRent: 35,
-    buildCost: 200,
-    description: '仿古建筑群，文化商业区',
-  },
-  // 位置36: 博物馆 - 景点
-  {
-    id: 36,
-    name: '博物馆',
-    type: TILE_TYPES.SCENIC,
-    scenicType: 'MUSEUM',
-    description: '收取30元门票',
-  },
-  // 位置37: 奢侈税
-  {
-    id: 37,
-    name: '奢侈税',
-    type: TILE_TYPES.TAX,
-    amount: 100,
-    description: '向银行支付100元奢侈税',
-  },
-  // 位置38: 命运卡
-  {
-    id: 38,
+    id: 31,
     name: '命运卡',
     type: TILE_TYPES.FATE,
     description: '抽取一张命运卡，立即执行',
   },
-  // 位置39: 进监狱
+  // 进监狱（左下角）
   {
-    id: 39,
+    id: 32,
     name: '进监狱',
     type: TILE_TYPES.GO_TO_JAIL,
     description: '立即移动到监狱位置，进入入狱状态',
   },
-  // 位置40: 慈善 - 其他
+
+  // ========== 左列 (索引 32-39, 8格, 从下到上) ==========
+  // 景点-西湖
   {
-    id: 40,
-    name: '慈善',
+    id: 33,
+    name: '西湖',
+    type: TILE_TYPES.SCENIC,
+    scenicType: 'PLAZA',
+    description: '收取50元门票',
+  },
+  // 趣味-漂流
+  {
+    id: 34,
+    name: '漂流冒险',
     type: TILE_TYPES.OTHER,
-    effect: OTHER_EFFECTS.CHARITY,
-    cost: 100,
-    description: '支付100元，获得出狱卡',
+    effect: OTHER_EFFECTS.CASINO,
+    cost: 20,
+    description: '支付20元漂流费，掷骰决定收益',
   },
-  // 位置41: 名流府 - 紫色
+  // 景点-黄山
   {
-    id: 41,
-    name: '名流府',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.PURPLE,
-    price: 160,
-    baseRent: 12,
-    buildCost: 100,
-    description: '名人豪宅聚集区',
-  },
-  // 位置42: 贵族苑 - 紫色
-  {
-    id: 42,
-    name: '贵族苑',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.PURPLE,
-    price: 180,
-    baseRent: 14,
-    buildCost: 100,
-    description: '高端私人会所和别墅',
-  },
-  // 位置43: 水务公司
-  {
-    id: 43,
-    name: '水务公司',
-    type: TILE_TYPES.UTILITY,
-    price: 150,
-    description: '城市供水中心',
-  },
-  // 位置44: 地铁站
-  {
-    id: 44,
-    name: '地铁站',
-    type: TILE_TYPES.TRANSPORT,
-    price: 200,
-    description: '地铁换乘枢纽站',
-  },
-  // 位置45: 体育馆 - 景点
-  {
-    id: 45,
-    name: '体育馆',
+    id: 35,
+    name: '黄山',
     type: TILE_TYPES.SCENIC,
     scenicType: 'STADIUM',
     description: '支付80元门票',
   },
-  // 位置46: 股票 - 其他
+  // 趣味-许愿池
   {
-    id: 46,
-    name: '股票',
-    type: TILE_TYPES.OTHER,
-    effect: OTHER_EFFECTS.STOCK,
-    min: -100,
-    max: 200,
-    description: '随机涨跌（-100到+200元）',
-  },
-  // 位置47: 景点 - 仙境花园（原青色地产，现为景点）
-  {
-    id: 47,
-    name: '仙境花园',
-    type: TILE_TYPES.SCENIC,
-    scenicType: 'PARK',
-    description: '免费休息，无效果',
-  },
-  // 位置48: 机会卡
-  {
-    id: 48,
-    name: '机会卡',
-    type: TILE_TYPES.CHANCE,
-    description: '抽取一张机会卡，立即执行',
-  },
-  // 位置49: 命运卡
-  {
-    id: 49,
-    name: '命运卡',
-    type: TILE_TYPES.FATE,
-    description: '抽取一张命运卡，立即执行',
-  },
-  // 位置50: 黄金海岸 - 金色
-  {
-    id: 50,
-    name: '黄金海岸',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.GOLD,
-    price: 300,
-    baseRent: 28,
-    buildCost: 200,
-    description: '阳光沙滩，度假胜地',
-  },
-  // 位置51: 钻石广场 - 金色
-  {
-    id: 51,
-    name: '钻石广场',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.GOLD,
-    price: 300,
-    baseRent: 28,
-    buildCost: 200,
-    description: '钻石级商业广场',
-  },
-  // 位置52: 彩票 - 其他
-  {
-    id: 52,
-    name: '彩票',
+    id: 36,
+    name: '许愿池',
     type: TILE_TYPES.OTHER,
     effect: OTHER_EFFECTS.LOTTERY_TICKET,
     cost: 10,
-    winChance: 0.1,
-    winAmount: 1000,
-    description: '支付10元，10%获得1000元',
+    winChance: 0.3,
+    winAmount: 300,
+    description: '投10元硬币许愿，30%获得300元',
   },
-  // 位置53: 股票市场 - 其他
+  // 景点-外滩
   {
-    id: 53,
-    name: '股票市场',
-    type: TILE_TYPES.OTHER,
-    effect: OTHER_EFFECTS.STOCK,
-    min: -100,
-    max: 200,
-    description: '随机涨跌（-100到+200元）',
-  },
-  // 位置54: 图书馆 - 景点
-  {
-    id: 54,
-    name: '图书馆',
+    id: 37,
+    name: '外滩',
     type: TILE_TYPES.SCENIC,
     scenicType: 'LIBRARY',
-    description: '免费休息，无效果',
+    description: '免费游览，欣赏黄浦江美景',
   },
-  // 位置55: 白金汉宫 - 银色
+  // 机会卡
   {
-    id: 55,
-    name: '白金汉宫',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.SILVER,
-    price: 350,
-    baseRent: 35,
-    buildCost: 200,
-    description: '英伦风格豪华酒店',
-  },
-  // 位置56: 赌场 - 其他
-  {
-    id: 56,
-    name: '赌场',
-    type: TILE_TYPES.OTHER,
-    effect: OTHER_EFFECTS.CASINO,
-    cost: 50,
-    description: '支付50元，掷骰决定收益',
-  },
-  // 位置57: 机会卡
-  {
-    id: 57,
+    id: 38,
     name: '机会卡',
     type: TILE_TYPES.CHANCE,
     description: '抽取一张机会卡，立即执行',
   },
-  // 位置58: 银行 - 其他
+  // 趣味-翻牌挑战
   {
-    id: 58,
-    name: '银行',
+    id: 39,
+    name: '翻牌挑战',
     type: TILE_TYPES.OTHER,
-    effect: OTHER_EFFECTS.BANK_INTEREST,
-    amount: 100,
-    description: '收取100元利息',
+    effect: OTHER_EFFECTS.STOCK,
+    min: -50,
+    max: 150,
+    description: '免费翻牌，随机得失(-50到+150元)',
   },
-  // 位置59: 命运卡
+  // 趣味-时光机
   {
-    id: 59,
-    name: '命运卡',
-    type: TILE_TYPES.FATE,
-    description: '抽取一张命运卡，立即执行',
-  },
-  // 位置60: 拍卖行 - 其他
-  {
-    id: 60,
-    name: '拍卖行',
+    id: 40,
+    name: '时光机',
     type: TILE_TYPES.OTHER,
-    effect: 'auction',
-    fee: 50,
-    description: '支付50元手续费，可拍卖一件地产',
+    effect: OTHER_EFFECTS.INVEST,
+    investAmount: 80,
+    winChance: 0.4,
+    winAmount: 250,
+    description: '投入80元穿越时空，40%获得250元',
   },
 ];
 

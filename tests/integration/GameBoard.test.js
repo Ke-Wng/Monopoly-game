@@ -42,6 +42,6 @@ describe('GameBoard', () => {
     gameBoard.update();
 
     expect(document.body.textContent).toContain('已破产');
-    expect([...document.querySelectorAll('button')].some(button => button.textContent === '结束回合')).toBe(true);
+    expect([...document.querySelectorAll('button')].some(button => button.textContent.includes('结束回合'))).toBe(true);
   });
 });

@@ -1,95 +1,168 @@
-/* 面板样式 */
+/* 面板样式 - 卡通游戏风格 */
 
 /* 信息面板 - 放在棋盘中心镂空区域 */
 .info-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto 1fr auto;
-  gap: 0.5vw;
-  padding: 0.8vw;
+  grid-template-columns: 2fr 3fr; /* 左窄右宽 */
+  grid-template-rows: 1fr;
+  gap: 10px;
   pointer-events: none;
   z-index: 20;
 }
 
-.info-overlay > * {
+/* 左列 */
+.info-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   pointer-events: auto;
-  background: rgba(0, 0, 0, 0.75);
-  border-radius: var(--radius-sm);
-  backdrop-filter: blur(4px);
+  min-width: 0;
+  min-height: 0;
 }
 
-/* 当前玩家信息 - 跨两列顶部 */
+/* 右列 */
+.info-right {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 底部操作行：骰子 + 操作并列 */
+.info-bottom-row {
+  display: flex;
+  gap: 8px;
+  min-height: 0;
+  flex-shrink: 0;
+}
+
+.info-bottom-row > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 当前玩家信息条 */
 .current-player-info {
-  grid-column: 1 / -1;
-  padding: 0.3vw 0.5vw;
+  padding: 8px 12px;
   text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5vw;
+  gap: 10px;
+  background: linear-gradient(135deg, rgba(255,243,200,0.95), rgba(255,230,150,0.95));
+  border-radius: var(--radius-md);
+  border: 2px solid var(--cartoon-border);
+  box-shadow: var(--shadow-cartoon-sm);
+  flex-shrink: 0;
 }
 
 .current-player-label {
-  font-size: 0.7vw;
+  font-size: clamp(11px, 1vw, 15px);
   color: var(--text-secondary);
+  font-weight: 600;
 }
 
 .current-player-name {
-  font-size: 1vw;
-  font-weight: bold;
+  font-size: clamp(14px, 1.3vw, 20px);
+  font-weight: 900;
   color: var(--color-warning);
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.1);
 }
 
-/* 玩家面板 - 左侧 */
+.current-player-avatar {
+  width: clamp(20px, 1.8vw, 28px);
+  height: clamp(20px, 1.8vw, 28px);
+  border-radius: 50%;
+  border: 2px solid var(--color-warning);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+/* 玩家面板 */
 .player-panel {
-  padding: 0.3vw;
+  padding: 8px;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--cartoon-border);
+  box-shadow: var(--shadow-cartoon-sm);
+  backdrop-filter: blur(8px);
+  flex: 1;
+  min-height: 0;
 }
 
 .player-panel-title {
-  font-size: 0.7vw;
-  font-weight: bold;
+  font-size: clamp(11px, 1vw, 15px);
+  font-weight: 900;
   color: var(--text-primary);
-  margin-bottom: 0.2vw;
+  margin-bottom: 6px;
+  text-align: center;
+  font-family: var(--font-display);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .player-list {
   display: flex;
   flex-direction: column;
-  gap: 0.15vw;
+  gap: 5px;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .player-card {
-  background: var(--bg-secondary);
+  background: linear-gradient(145deg, #ffffff, #f8f9fa);
   border-radius: var(--radius-sm);
-  padding: 0.15vw 0.25vw;
+  padding: 5px 8px;
   display: flex;
   align-items: center;
-  gap: 0.25vw;
+  gap: 8px;
   transition: all 0.2s ease;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
 }
 
 .player-card.current {
   border-color: var(--color-warning);
-  background: rgba(243, 156, 18, 0.1);
+  background: linear-gradient(145deg, #fff8e1, #ffecb3);
+  box-shadow: 0 0 8px rgba(241, 196, 15, 0.3);
+  animation: currentPlayerGlow 2s ease-in-out infinite;
+}
+
+@keyframes currentPlayerGlow {
+  0%, 100% { box-shadow: 0 0 8px rgba(241, 196, 15, 0.3); }
+  50% { box-shadow: 0 0 16px rgba(241, 196, 15, 0.5); }
 }
 
 .player-card.bankrupt {
-  opacity: 0.5;
+  opacity: 0.4;
+  filter: grayscale(100%);
 }
 
 .player-color {
-  width: 0.9vw;
-  height: 0.9vw;
+  width: clamp(18px, 1.6vw, 26px);
+  height: clamp(18px, 1.6vw, 26px);
   border-radius: 50%;
-  border: 1px solid white;
+  border: 2px solid white;
   flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(9px, 0.8vw, 13px);
 }
 
 .player-info {
@@ -98,8 +171,8 @@
 }
 
 .player-name {
-  font-weight: 600;
-  font-size: 0.6vw;
+  font-weight: 700;
+  font-size: clamp(11px, 1vw, 15px);
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -107,175 +180,298 @@
 }
 
 .player-money {
-  font-size: 0.5vw;
-  color: var(--color-warning);
+  font-size: clamp(10px, 0.9vw, 13px);
+  color: var(--color-success);
+  font-weight: 700;
 }
 
 .player-stats {
-  font-size: 0.45vw;
+  font-size: clamp(9px, 0.8vw, 12px);
   color: var(--text-secondary);
 }
 
-/* 骰子面板 - 右上 */
+/* 骰子面板 */
 .dice-panel {
-  padding: 0.3vw;
+  padding: 8px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(248,249,250,0.95));
+  border-radius: var(--radius-md);
+  border: 2px solid var(--cartoon-border);
+  box-shadow: var(--shadow-cartoon-sm);
+  backdrop-filter: blur(8px);
+  min-height: 0;
+  overflow: hidden;
 }
 
 .dice-container {
   display: flex;
-  gap: 0.3vw;
+  gap: 10px;
   justify-content: center;
-  margin-bottom: 0.2vw;
+  margin-bottom: 8px;
 }
 
-.dice {
-  width: 2.5vw;
-  height: 2.5vw;
-  background: white;
+/* 3D 骰子样式 */
+.dice-panel .dice {
+  width: clamp(40px, 3.5vw, 56px);
+  height: clamp(40px, 3.5vw, 56px);
+  background: linear-gradient(145deg, #ffffff, #f0f0f0);
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2vw;
+  font-size: clamp(24px, 2.2vw, 36px);
   font-weight: bold;
   color: var(--text-dark);
-  box-shadow: var(--shadow-md);
+  box-shadow: 3px 3px 0px var(--cartoon-border), inset 0 1px 2px rgba(255,255,255,0.8);
+  border: 2px solid #ddd;
   transition: all 0.3s ease;
+  position: relative;
 }
 
 .dice.rolling {
-  animation: diceRoll 0.5s ease-in-out;
+  animation: diceRoll3D 0.6s ease-in-out;
 }
 
-@keyframes diceRoll {
+@keyframes diceRoll3D {
   0% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(90deg) scale(1.1); }
-  50% { transform: rotate(180deg) scale(0.9); }
-  75% { transform: rotate(270deg) scale(1.1); }
+  20% { transform: rotate(72deg) scale(1.1) translateY(-5px); }
+  40% { transform: rotate(144deg) scale(0.95) translateY(2px); }
+  60% { transform: rotate(216deg) scale(1.05) translateY(-3px); }
+  80% { transform: rotate(288deg) scale(0.98) translateY(1px); }
   100% { transform: rotate(360deg) scale(1); }
 }
 
 .dice-result {
-  font-size: 0.6vw;
+  font-size: clamp(11px, 1vw, 15px);
   color: var(--text-primary);
-  margin-bottom: 0.2vw;
+  margin-bottom: 8px;
+  font-weight: 700;
+  min-height: 1.2em;
 }
 
 .dice-double {
   color: var(--color-warning);
-  font-weight: bold;
+  font-weight: 900;
+  animation: pulse 1s ease-in-out infinite;
 }
 
 .roll-button {
   width: 100%;
-  padding: 0.25vw 0.4vw;
-  font-size: 0.7vw;
-  background: linear-gradient(135deg, var(--color-secondary), #2980b9);
+  padding: 8px 12px;
+  font-size: clamp(11px, 1vw, 15px);
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
   color: var(--text-light);
   cursor: pointer;
-  border: none;
-  border-radius: var(--radius-sm);
-  transition: all 0.2s ease;
+  border: 2px solid var(--cartoon-border);
+  border-radius: var(--radius-md);
+  transition: all 0.15s ease;
+  font-weight: 700;
+  box-shadow: var(--shadow-cartoon-sm);
+  position: relative;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 
 .roll-button:hover {
-  transform: scale(1.02);
-  box-shadow: var(--shadow-md);
+  background: linear-gradient(135deg, #ff6b5b, #d0493b);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px var(--cartoon-border);
+}
+
+.roll-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--cartoon-border);
 }
 
 .roll-button:disabled {
-  background: #555;
+  background: linear-gradient(135deg, #95a5a6, #7f8c8d);
   cursor: not-allowed;
   transform: none;
+  box-shadow: var(--shadow-cartoon-sm);
 }
 
-/* 操作面板 - 右下 */
+/* 操作面板 */
 .action-panel {
-  padding: 0.3vw;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(248,249,250,0.95));
+  border-radius: var(--radius-md);
+  border: 2px solid var(--cartoon-border);
+  box-shadow: var(--shadow-cartoon-sm);
+  backdrop-filter: blur(8px);
+  min-height: 0;
+  overflow: hidden;
 }
 
 .action-panel-title {
-  font-size: 0.6vw;
-  font-weight: bold;
+  font-size: clamp(11px, 1vw, 15px);
+  font-weight: 900;
   color: var(--text-primary);
-  margin-bottom: 0.15vw;
+  margin-bottom: 6px;
+  text-align: center;
+  font-family: var(--font-display);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .action-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15vw;
+  gap: 5px;
+  flex: 1;
+  align-content: flex-start;
+  overflow-y: auto;
 }
 
 .action-button {
   flex: 1;
   min-width: 0;
-  padding: 0.15vw 0.25vw;
-  font-size: 0.5vw;
+  padding: 5px 8px;
+  font-size: clamp(9px, 0.85vw, 13px);
   white-space: nowrap;
+  border: 2px solid var(--cartoon-border);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  box-shadow: var(--shadow-cartoon-sm);
+  position: relative;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
 }
 
-/* 游戏日志 - 跨两列底部 */
+.action-button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0px var(--cartoon-border);
+}
+
+.action-button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0px 0px 0px var(--cartoon-border);
+}
+
+/* 游戏日志 */
 .game-log {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: 6vw;
+  height: 100%;
+  background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(248,249,250,0.95));
+  border-radius: var(--radius-md);
+  border: 2px solid var(--cartoon-border);
+  box-shadow: var(--shadow-cartoon-sm);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
 }
 
 .game-log-title {
-  font-size: 0.55vw;
-  font-weight: bold;
+  font-size: clamp(11px, 1vw, 15px);
+  font-weight: 900;
   color: var(--text-primary);
-  padding: 0.15vw 0.25vw;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 10px;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.08);
+  font-family: var(--font-display);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .game-log-list {
   flex: 1;
   overflow-y: auto;
-  padding: 0.15vw;
+  padding: 6px;
+  min-height: 0;
 }
 
 .log-entry {
-  padding: 0.08vw 0.15vw;
-  font-size: 0.45vw;
+  padding: 4px 8px;
+  font-size: clamp(10px, 0.9vw, 14px);
   border-radius: var(--radius-sm);
-  margin-bottom: 1px;
+  margin-bottom: 3px;
   line-height: 1.3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-left: 3px solid transparent;
+  background: rgba(0,0,0,0.02);
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+  flex: 0 0 auto;
+}
+
+.log-entry .log-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2em;
+  height: 1.2em;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.log-entry .log-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .log-entry.dice {
-  color: var(--color-secondary);
+  color: var(--color-primary);
+  border-left-color: var(--color-primary);
+  background: rgba(74, 144, 217, 0.08);
 }
 
 .log-entry.move {
   color: var(--text-secondary);
+  border-left-color: var(--text-secondary);
 }
 
 .log-entry.money {
   color: var(--color-success);
+  border-left-color: var(--color-success);
+  background: rgba(92, 184, 92, 0.08);
 }
 
 .log-entry.rent {
   color: var(--color-danger);
+  border-left-color: var(--color-danger);
+  background: rgba(217, 83, 79, 0.08);
 }
 
 .log-entry.buy {
   color: var(--color-warning);
+  border-left-color: var(--color-warning);
+  background: rgba(240, 173, 78, 0.08);
 }
 
 .log-entry.card {
   color: var(--color-info);
+  border-left-color: var(--color-info);
+  background: rgba(155, 89, 182, 0.08);
 }
 
 .log-entry.system {
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 700;
+  border-left-color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.05);
 }

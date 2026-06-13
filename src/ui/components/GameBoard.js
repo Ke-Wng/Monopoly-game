@@ -49,7 +49,7 @@ export class GameBoard {
     });
 
     game.on('goToJail', (data) => {
-      this.showInfoModal('入狱', `<p>${data.player.name} 被送入监狱！</p>`);
+      this.showInfoModal('入狱', `<div class="modal-info"><span class="modal-info-icon">👮</span><p class="modal-info-text">${data.player.name} 被送入监狱！</p></div>`, 'jail');
     });
 
     game.on('turnChange', () => {
@@ -62,11 +62,27 @@ export class GameBoard {
         this.onGameOver(data.winner);
       }
     });
+
+    // 金币效果事件监听
+    game.on('passStart', (data) => {
+      this.showCoinEffect(data.amount, true);
+    });
+
+    game.on('payRent', (data) => {
+      this.showCoinEffect(data.amount, false);
+    });
+
+    game.on('payTax', (data) => {
+      this.showCoinEffect(data.amount, false);
+    });
+
+    game.on('buyProperty', (data) => {
+      this.showCoinEffect(data.tile.price, false);
+    });
   }
 
   /**
    * 渲染主界面
-   * 布局：棋盘横向铺满屏幕，信息面板放在棋盘中心镂空区域
    */
   render() {
     const container = document.createElement('div');
@@ -85,28 +101,39 @@ export class GameBoard {
 
   /**
    * 创建棋盘中心区域的内容（信息面板）
+   * 布局：左列（上方玩家信息+下方骰子/操作并列）+ 右列（游戏日志）
    */
   createCenterContent() {
     const center = document.createElement('div');
     center.className = 'info-overlay';
 
-    // 当前玩家信息（顶部跨两列）
+    // 左列
+    const leftCol = document.createElement('div');
+    leftCol.className = 'info-left';
+
+    // 当前玩家信息条
     const currentPlayerDiv = document.createElement('div');
     currentPlayerDiv.className = 'current-player-info';
     currentPlayerDiv.innerHTML = this.renderCurrentPlayerInfo();
-    center.appendChild(currentPlayerDiv);
+    leftCol.appendChild(currentPlayerDiv);
 
-    // 左侧：玩家面板
-    center.appendChild(this.playerPanel.render());
+    // 玩家面板
+    leftCol.appendChild(this.playerPanel.render());
 
-    // 右上：骰子面板
-    center.appendChild(this.dicePanel.render());
+    // 底部操作区：骰子 + 操作（并列）
+    const bottomRow = document.createElement('div');
+    bottomRow.className = 'info-bottom-row';
+    bottomRow.appendChild(this.dicePanel.render());
+    bottomRow.appendChild(this.actionPanel.render());
+    leftCol.appendChild(bottomRow);
 
-    // 右下：操作面板
-    center.appendChild(this.actionPanel.render());
+    center.appendChild(leftCol);
 
-    // 底部：游戏日志（跨两列）
-    center.appendChild(this.gameLog.render());
+    // 右列：游戏日志
+    const rightCol = document.createElement('div');
+    rightCol.className = 'info-right';
+    rightCol.appendChild(this.gameLog.render());
+    center.appendChild(rightCol);
 
     return center;
   }
@@ -118,14 +145,14 @@ export class GameBoard {
     const player = this.gameManager.getCurrentPlayer();
     if (!player) {
       return `
-        <div class="current-player-label">游戏结束</div>
+        <div class="current-player-label"><i class="ph ph-flag-checkered"></i> 游戏结束</div>
         <div class="current-player-name">等待结算</div>
       `;
     }
 
     return `
-      <div class="current-player-label">当前回合</div>
-      <div class="current-player-name">${player.name}</div>
+      <div class="current-player-label"><i class="ph ph-crown"></i> 当前回合</div>
+      <div class="current-player-name" style="color:${player.color}">${player.piece || '●'} ${player.name}</div>
     `;
   }
 
@@ -146,8 +173,12 @@ export class GameBoard {
     const { player, turnsLeft, canPay } = data;
     this.showInfoModal(
       '入狱中',
-      `<p>${player.name} 还需等待 ${turnsLeft} 回合</p>
-       ${canPay ? '<p>或支付 ¥50 立即出狱</p>' : ''}`
+      `<div class="modal-info">
+        <span class="modal-info-icon">🔒</span>
+        <p class="modal-info-text">${player.name} 还需等待 ${turnsLeft} 回合</p>
+        ${canPay ? '<p style="color:var(--text-secondary);margin-top:8px;">或支付 ¥50 立即出狱</p>' : ''}
+      </div>`,
+      'jail'
     );
   }
 
@@ -157,32 +188,52 @@ export class GameBoard {
   showBuyPropertyModal(data) {
     const { player, tile } = data;
     const content = document.createElement('div');
+    content.className = 'modal-property-card';
+    if (tile.color) {
+      content.style.setProperty('--property-color', this.getColorValue(tile.color));
+    }
     content.innerHTML = `
-      <p style="font-size:18px;font-weight:bold;margin-bottom:8px;">${tile.name}</p>
-      <p style="margin-bottom:8px;">价格: <strong>¥${tile.price}</strong></p>
-      <p style="color:var(--text-secondary);">当前余额: ¥${player.money}</p>
+      <div class="modal-property-name"><i class="ph ph-house-line"></i> ${tile.name}</div>
+      <div class="modal-property-price">${tile.price}</div>
+      <div class="modal-property-info">
+        <p><i class="ph ph-wallet"></i> 当前余额: ¥${player.money}</p>
+        ${tile.baseRent ? `<p><i class="ph ph-coins"></i> 基础租金: ¥${tile.baseRent}</p>` : ''}
+      </div>
     `;
 
     this.cardModal.show('购买地产', content, [
       {
-        text: `购买 (¥${tile.price})`,
-        className: 'primary',
+        text: `购买 ¥${tile.price}`,
+        icon: '<i class="ph ph-check"></i>',
+        className: 'success',
         onClick: () => {
           this.gameManager.buyProperty();
           this.cardModal.hide();
-          this.gameManager.endTurn();
         },
       },
       {
         text: '跳过',
+        icon: '<i class="ph ph-x"></i>',
         className: 'secondary',
         onClick: () => {
           this.gameManager.declineBuy();
           this.cardModal.hide();
-          this.gameManager.endTurn();
         },
       },
-    ]);
+    ], 'property');
+  }
+
+  /**
+   * 获取颜色值
+   */
+  getColorValue(colorName) {
+    const colors = {
+      brown: '#A0522D', light_blue: '#5DADE2', pink: '#E84393',
+      orange: '#E67E22', red: '#E74C3C', yellow: '#F1C40F',
+      green: '#27AE60', dark_blue: '#2980B9', purple: '#9B59B6',
+      gold: '#D4AC0D', silver: '#BDC3C7', cyan: '#1ABC9C',
+    };
+    return colors[colorName] || '#999';
   }
 
   /**
@@ -193,8 +244,10 @@ export class GameBoard {
 
     const content = document.createElement('div');
     content.innerHTML = `
-      <p style="font-size:16px;font-weight:bold;margin-bottom:8px;">${card.name}</p>
-      <p style="color:var(--text-secondary);">${card.description}</p>
+      <div class="modal-card-content">
+        <div class="modal-card-name"><i class="ph ph-sparkle"></i> ${card.name}</div>
+        <div class="modal-card-description">${card.description}</div>
+      </div>
     `;
 
     this.cardModal.show(
@@ -203,32 +256,49 @@ export class GameBoard {
       [
         {
           text: '确认',
+          icon: '<i class="ph ph-check"></i>',
           className: 'primary',
           onClick: () => {
             this.cardModal.hide();
             this.gameManager.confirmCard();
-            if (!this.gameManager.pendingAction) {
-              this.gameManager.endTurn();
-            }
           },
         },
-      ]
+      ],
+      type === 'chance' ? 'chance' : 'fate'
     );
   }
 
   /**
    * 显示信息弹窗
    */
-  showInfoModal(title, html) {
+  showInfoModal(title, html, type = 'info') {
     const content = document.createElement('div');
-    content.innerHTML = html;
+    if (typeof html === 'string') {
+      content.innerHTML = html;
+    } else {
+      content.appendChild(html);
+    }
     this.cardModal.show(title, content, [
       {
         text: '确定',
+        icon: '<i class="ph ph-check"></i>',
         className: 'primary',
         onClick: () => this.cardModal.hide(),
       },
-    ]);
+    ], type);
+  }
+
+  /**
+   * 显示金币浮动效果
+   */
+  showCoinEffect(amount, isGain) {
+    const coin = document.createElement('div');
+    coin.className = `coin-float ${isGain ? 'gain' : 'loss'}`;
+    coin.textContent = isGain ? `+¥${amount}` : `-¥${amount}`;
+    coin.style.left = `${50 + (Math.random() * 20 - 10)}%`;
+    coin.style.top = '40%';
+    document.body.appendChild(coin);
+    setTimeout(() => coin.remove(), 1500);
   }
 
   /**

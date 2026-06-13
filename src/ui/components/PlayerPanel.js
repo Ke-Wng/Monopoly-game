@@ -1,6 +1,6 @@
 /**
  * 玩家面板组件
- * 显示所有玩家的信息
+ * 显示所有玩家的信息 - 卡通风格增强版
  */
 
 export class PlayerPanel {
@@ -20,7 +20,7 @@ export class PlayerPanel {
 
     const title = document.createElement('div');
     title.className = 'player-panel-title';
-    title.textContent = '玩家信息';
+    title.innerHTML = '<i class="ph ph-users"></i> 玩家信息';
     container.appendChild(title);
 
     const list = document.createElement('div');
@@ -49,17 +49,21 @@ export class PlayerPanel {
       const card = document.createElement('div');
       card.className = 'player-card';
 
-      if (player.id === currentPlayer.id) {
+      if (player.id === currentPlayer?.id) {
         card.classList.add('current');
       }
       if (player.isBankrupt) {
         card.classList.add('bankrupt');
       }
 
-      // 颜色标记
+      // 颜色标记 + 棋子图标
       const colorDot = document.createElement('div');
       colorDot.className = 'player-color';
       colorDot.style.backgroundColor = player.color;
+      if (player.piece) {
+        colorDot.textContent = player.piece;
+        colorDot.style.fontSize = '0.5vw';
+      }
       card.appendChild(colorDot);
 
       // 玩家信息
@@ -68,20 +72,29 @@ export class PlayerPanel {
 
       const name = document.createElement('div');
       name.className = 'player-name';
-      name.textContent = player.name + (player.isBankrupt ? ' (破产)' : '');
+      name.textContent = player.name + (player.isBankrupt ? ' 💀' : '');
       info.appendChild(name);
 
       const money = document.createElement('div');
       money.className = 'player-money';
-      money.textContent = `¥${player.money}`;
+      money.innerHTML = `💰 ¥${player.money}`;
       info.appendChild(money);
 
       const stats = document.createElement('div');
       stats.className = 'player-stats';
-      stats.textContent = `地产: ${player.properties.length} | 位置: ${player.position + 1}`;
+      stats.innerHTML = `🏠 ${player.properties.length} | 📍 ${player.position + 1}`;
       info.appendChild(stats);
 
       card.appendChild(info);
+
+      // 当前玩家指示器
+      if (player.id === currentPlayer?.id && !player.isBankrupt) {
+        const indicator = document.createElement('div');
+        indicator.innerHTML = '<i class="ph ph-caret-right" style="color:var(--color-warning);font-size:0.7vw;"></i>';
+        indicator.style.marginLeft = '2px';
+        card.appendChild(indicator);
+      }
+
       list.appendChild(card);
     });
   }

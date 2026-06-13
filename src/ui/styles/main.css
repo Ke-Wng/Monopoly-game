@@ -1,4 +1,4 @@
-/* 全局样式 - 大富翁游戏 */
+/* 全局样式 - 大富翁游戏 - 卡通风格 */
 
 /* 加载子样式 */
 @import url('./setup.css');
@@ -7,67 +7,79 @@
 @import url('./modal.css');
 @import url('./animations.css');
 
-/* CSS 变量 */
+/* CSS 变量 - 明亮卡通配色 */
 :root {
-  /* 主题色 */
-  --color-primary: #2c3e50;
-  --color-secondary: #3498db;
-  --color-success: #27ae60;
-  --color-warning: #f39c12;
-  --color-danger: #e74c3c;
-  --color-info: #8e44ad;
+  /* 主题色 - 活泼明亮 */
+  --color-primary: #4a90d9;
+  --color-secondary: #5bc0de;
+  --color-success: #5cb85c;
+  --color-warning: #f0ad4e;
+  --color-danger: #d9534f;
+  --color-info: #9b59b6;
 
-  /* 背景色 */
-  --bg-primary: #1a1a2e;
-  --bg-secondary: #16213e;
-  --bg-card: #0f3460;
-  --bg-tile: #e8e8e8;
-  --bg-overlay: rgba(0, 0, 0, 0.7);
+  /* 背景色 - 温暖明亮 */
+  --bg-primary: #f0f7ff;
+  --bg-secondary: #e8f4f8;
+  --bg-card: #ffffff;
+  --bg-tile: #fffef8;
+  --bg-overlay: rgba(0, 0, 0, 0.6);
 
   /* 文字色 */
-  --text-primary: #ecf0f1;
-  --text-secondary: #bdc3c7;
-  --text-dark: #2c3e50;
+  --text-primary: #2c3e50;
+  --text-secondary: #5a6c7d;
+  --text-dark: #1a252f;
   --text-light: #ffffff;
+  --text-muted: #95a5a6;
 
-  /* 地产颜色 */
-  --color-brown: #8B4513;
-  --color-light-blue: #87CEEB;
-  --color-pink: #FF69B4;
-  --color-orange: #FF8C00;
-  --color-red: #DC143C;
-  --color-yellow: #FFD700;
-  --color-green: #228B22;
-  --color-dark-blue: #191970;
-  --color-purple: #9370DB;
-  --color-cyan: #20B2AA;
-  --color-gold: #DAA520;
-  --color-silver: #C0C0C0;
+  /* 地产颜色 - 更鲜艳 */
+  --color-brown: #A0522D;
+  --color-light-blue: #5DADE2;
+  --color-pink: #E84393;
+  --color-orange: #E67E22;
+  --color-red: #E74C3C;
+  --color-yellow: #F1C40F;
+  --color-green: #27AE60;
+  --color-dark-blue: #2980B9;
+  --color-purple: #9B59B6;
+  --color-cyan: #1ABC9C;
+  --color-gold: #D4AC0D;
+  --color-silver: #BDC3C7;
+
+  /* 卡通装饰色 */
+  --cartoon-border: #2c3e50;
+  --cartoon-shadow: rgba(0, 0, 0, 0.15);
+  --highlight-glow: rgba(241, 196, 15, 0.4);
 
   /* 间距 */
   --spacing-xs: 4px;
   --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
+  --spacing-md: 12px;
+  --spacing-lg: 20px;
   --spacing-xl: 32px;
 
-  /* 圆角 */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* 圆角 - 更圆润 */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
 
-  /* 阴影 */
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.2);
-  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.3);
+  /* 阴影 - 多层柔和 */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.08);
+  --shadow-cartoon: 4px 4px 0px var(--cartoon-border);
+  --shadow-cartoon-sm: 2px 2px 0px var(--cartoon-border);
 
   /* 字体 */
-  --font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  --font-display: 'ZCOOL KuaiLe', 'Noto Sans SC', cursive;
+  --font-family: 'Noto Sans SC', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  --font-size-xs: 10px;
   --font-size-sm: 12px;
   --font-size-md: 14px;
   --font-size-lg: 16px;
   --font-size-xl: 20px;
-  --font-size-xxl: 24px;
+  --font-size-xxl: 28px;
+  --font-size-xxxl: 36px;
 }
 
 /* Reset */
@@ -87,98 +99,139 @@ html {
 
 body {
   font-family: var(--font-family);
-  background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+  background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 40%, #90EE90 100%);
+  background-attachment: fixed;
   color: var(--text-primary);
   min-height: 100vh;
   overflow-x: hidden;
+}
+
+/* 云朵背景装饰 */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image:
+    radial-gradient(ellipse 80px 40px at 10% 20%, rgba(255,255,255,0.8) 0%, transparent 100%),
+    radial-gradient(ellipse 120px 50px at 80% 15%, rgba(255,255,255,0.7) 0%, transparent 100%),
+    radial-gradient(ellipse 100px 45px at 50% 8%, rgba(255,255,255,0.6) 0%, transparent 100%),
+    radial-gradient(ellipse 90px 40px at 30% 60%, rgba(255,255,255,0.5) 0%, transparent 100%),
+    radial-gradient(ellipse 110px 48px at 70% 70%, rgba(255,255,255,0.5) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 #app {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+  z-index: 1;
 }
 
-/* 通用按钮样式 */
+/* 通用按钮样式 - 游戏风格 */
 button {
   font-family: var(--font-family);
   cursor: pointer;
-  border: none;
-  border-radius: var(--radius-md);
+  border: 2px solid var(--cartoon-border);
+  border-radius: var(--radius-lg);
   padding: var(--spacing-sm) var(--spacing-md);
   font-size: var(--font-size-md);
-  font-weight: 600;
-  transition: all 0.2s ease;
+  font-weight: 700;
+  transition: all 0.15s ease;
   outline: none;
+  box-shadow: var(--shadow-cartoon-sm);
+  position: relative;
+  top: 0;
+  left: 0;
 }
 
 button:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px var(--cartoon-border);
 }
 
 button:active {
-  transform: translateY(0);
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--cartoon-border);
 }
 
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
+  box-shadow: var(--shadow-cartoon-sm);
 }
 
 button.primary {
-  background: var(--color-secondary);
+  background: linear-gradient(135deg, #4a90d9, #357abd);
   color: var(--text-light);
 }
 
 button.primary:hover {
-  background: #2980b9;
+  background: linear-gradient(135deg, #5a9ee9, #458acd);
 }
 
 button.success {
-  background: var(--color-success);
+  background: linear-gradient(135deg, #5cb85c, #4cae4c);
   color: var(--text-light);
 }
 
 button.success:hover {
-  background: #229954;
+  background: linear-gradient(135deg, #6cc86c, #5cbe5c);
 }
 
 button.warning {
-  background: var(--color-warning);
-  color: var(--text-dark);
+  background: linear-gradient(135deg, #f0ad4e, #ec971f);
+  color: var(--text-light);
 }
 
 button.warning:hover {
-  background: #e67e22;
+  background: linear-gradient(135deg, #f0bd5e, #fca733);
 }
 
 button.danger {
-  background: var(--color-danger);
+  background: linear-gradient(135deg, #d9534f, #c9302c);
   color: var(--text-light);
 }
 
 button.danger:hover {
-  background: #c0392b;
+  background: linear-gradient(135deg, #e9635f, #d9403c);
+}
+
+button.secondary {
+  background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+  color: var(--text-light);
+}
+
+button.secondary:hover {
+  background: linear-gradient(135deg, #a5b5b6, #8f9c9d);
 }
 
 /* 滚动条样式 */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-secondary);
-  border-radius: 3px;
+  background: linear-gradient(180deg, var(--color-primary), var(--color-secondary));
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #2980b9;
+  background: linear-gradient(180deg, #5a9ee9, #6bc8ee);
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 /* 工具类 */
@@ -199,5 +252,33 @@ button.danger:hover {
 }
 
 .text-danger {
+  color: var(--color-danger);
+}
+
+.text-primary {
+  color: var(--color-primary);
+}
+
+/* 图标基础样式 */
+.ph {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+/* 浮动金币动画容器 */
+.coin-float {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  font-size: 24px;
+  font-weight: bold;
+  animation: coinFloat 1.5s ease-out forwards;
+}
+
+.coin-float.gain {
+  color: var(--color-success);
+}
+
+.coin-float.loss {
   color: var(--color-danger);
 }

@@ -532,7 +532,7 @@ export class Game {
         if (card.target === 'nearest_transport') {
           this.moveToNearestTransport(player);
         } else {
-          // 卡牌配置使用文档位置（1-60），运行时 position 使用数组索引（0-59）。
+          // 卡牌配置使用文档位置（1-40），运行时 position 使用数组索引（0-39）。
           const targetPosition = card.target - 1;
           const steps = ((targetPosition - player.position) % this.board.size + this.board.size) % this.board.size;
           this.movePlayer(player, steps);

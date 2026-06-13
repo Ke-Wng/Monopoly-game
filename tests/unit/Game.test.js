@@ -6,7 +6,10 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { Game } from '../../src/core/Game.js';
 import { GameManager } from '../../src/ui/GameManager.js';
 import { GAME_STATUS } from '../../src/config/gameConfig.js';
-import { JAIL_POSITION } from '../../src/config/boardConfig.js';
+import {
+  JAIL_POSITION,
+  SCENIC_CONFIG,
+} from '../../src/config/boardConfig.js';
 
 describe('Game', () => {
   let game;
@@ -157,7 +160,7 @@ describe('Game', () => {
     it('should wrap around the board', () => {
       game.init(4);
       const player = game.getCurrentPlayer();
-      player.position = 58;
+      player.position = 38;
       game.movePlayer(player, 5);
       expect(player.position).toBe(3);
     });
@@ -275,23 +278,23 @@ describe('Game', () => {
       game.init(4);
       const owner = game.players[0];
       const player = game.players[1];
-      const station = game.board.getTile(9);
+      const station = game.board.getTile(16);
 
       game.buyProperty(owner, station);
-      player.position = 6;
+      player.position = 13;
       player.money = 1500;
       owner.money = 1300;
 
       game.executeCard(player, { effect: 'move_to', target: 'nearest_transport' });
 
-      expect(player.position).toBe(9);
+      expect(player.position).toBe(16);
       expect(player.money).toBe(1450);
       expect(owner.money).toBe(1350);
     });
   });
 
   describe('jail', () => {
-    it('should send player to the runtime position for document position 15', () => {
+    it('should send player to the jail position', () => {
       game.init(4);
       const player = game.getCurrentPlayer();
 
@@ -320,11 +323,10 @@ describe('Game', () => {
       const manager = new GameManager(game, () => {});
       const player = game.getCurrentPlayer();
 
-      [2, 3, 4].forEach(id => game.buyProperty(player, game.board.getTileById(id)));
+      [2, 4].forEach(id => game.buyProperty(player, game.board.getTileById(id)));
 
       expect(manager.buildHouse(2)).toBe(true);
       expect(manager.getBuildAction(2)).toBeNull();
-      expect(manager.getBuildAction(3)).toBeDefined();
       expect(manager.getBuildAction(4)).toBeDefined();
     });
 
@@ -334,9 +336,9 @@ describe('Game', () => {
       const player = game.getCurrentPlayer();
       player.money = 5000;
 
-      [2, 3, 4].forEach(id => game.buyProperty(player, game.board.getTileById(id)));
+      [2, 4].forEach(id => game.buyProperty(player, game.board.getTileById(id)));
       for (let round = 0; round < 4; round++) {
-        [2, 3, 4].forEach(id => {
+        [2, 4].forEach(id => {
           expect(manager.buildHouse(id)).toBe(true);
         });
       }
@@ -360,6 +362,118 @@ describe('Game', () => {
       game.init(4);
       game.players[0].isBankrupt = true;
       expect(game.checkGameEnd()).toBe(false);
+    });
+  });
+
+  describe('handleScenic', () => {
+    it('should do nothing for free scenic spots (PARK at 故宫)', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.money = 1500;
+      const tile = game.board.getTile(9);
+
+      game.handleScenic(player, tile);
+
+      expect(player.money).toBe(1500);
+    });
+
+    it('should do nothing for free scenic spots (LIBRARY at 外滩)', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.money = 1500;
+      const tile = game.board.getTile(36);
+
+      game.handleScenic(player, tile);
+
+      expect(player.money).toBe(1500);
+    });
+
+    it('should collect income from income-type scenic spots (MUSEUM at 长城)', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.money = 1500;
+      const tile = game.board.getTile(25);
+
+      game.handleScenic(player, tile);
+
+      expect(player.money).toBe(1500 + SCENIC_CONFIG.MUSEUM.income);
+    });
+
+    it('should charge player at expense-type scenic spots (STADIUM at 黄山)', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.money = 1500;
+      const tile = game.board.getTile(34);
+
+      game.handleScenic(player, tile);
+
+      const cost = Math.abs(SCENIC_CONFIG.STADIUM.income);
+      expect(player.money).toBe(1500 - cost);
+    });
+
+    it('should only charge what player can afford at expense scenic', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.money = 30;
+      const tile = game.board.getTile(34);
+
+      game.handleScenic(player, tile);
+
+      expect(player.money).toBe(0);
+      expect(player.isBankrupt).toBe(true);
+    });
+  });
+
+  describe('handleOtherTile', () => {
+    it('should handle lottery tile (彩票站 at 10)', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.money = 500;
+      const tile = game.board.getTile(10);
+      let eventFired = false;
+
+      game.on('lottery', (data) => {
+        expect(data.player).toBe(player);
+        expect(data.amount).toBeGreaterThanOrEqual(0);
+        eventFired = true;
+      });
+
+      game.handleOtherTile(player, tile);
+      expect(eventFired).toBe(true);
+    });
+
+    it('should handle stock market tile (股票交易所 at 26)', () => {
+      game.init(4);
+      const player = game.getCurrentPlayer();
+      player.money = 500;
+      const tile = game.board.getTile(26);
+      let eventFired = false;
+
+      game.on('stockMarket', () => {
+        eventFired = true;
+      });
+
+      game.handleOtherTile(player, tile);
+      expect(eventFired).toBe(true);
+    });
+  });
+
+  describe('rollDice race-condition guard', () => {
+    it('should set hasRolledThisTurn = true after a successful roll', () => {
+      game.init(4);
+      const manager = new GameManager(game, () => {});
+
+      const result = manager.rollDice();
+      expect(result).toBeDefined();
+      expect(manager.hasRolledThisTurn).toBe(true);
+    });
+
+    it('should not set hasRolledThisTurn when rollDice fails', () => {
+      // Game not initialized → rollDice should return null
+      const manager = new GameManager(game, () => {});
+      const result = manager.rollDice();
+      expect(result).toBeNull();
+      expect(manager.hasRolledThisTurn).toBe(false);
     });
   });
 

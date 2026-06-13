@@ -23,6 +23,7 @@ export class Player {
     this.doubleCount = 0;
     this.insuranceActive = false;
     this.color = PLAYER_CONFIG.COLORS[this.id] || '#000000';
+    this.piece = PLAYER_CONFIG.PIECES[this.id] || '●';
   }
 
   /**
@@ -30,7 +31,7 @@ export class Player {
    * @param {number} steps - 移动步数
    * @param {number} boardSize - 棋盘大小
    */
-  move(steps, boardSize = 60) {
+  move(steps, boardSize = 40) {
     if (this.isInJail) return;
 
     this.position = (this.position + steps) % boardSize;

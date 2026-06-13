@@ -10,6 +10,7 @@ export const PLAYER_CONFIG = {
   DEFAULT_PLAYERS: 4,
   COLORS: ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c'],
   NAMES: ['红方', '蓝方', '绿方', '黄方', '紫方', '青方'],
+  PIECES: ['🚗', '🚢', '🎩', '🐕', '🚀', '🚲'],
 };
 
 // 初始资金配置

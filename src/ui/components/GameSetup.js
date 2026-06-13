@@ -1,6 +1,6 @@
 /**
  * 游戏设置组件
- * 选择玩家数量，开始游戏
+ * 选择玩家数量，开始游戏 - 卡通风格增强版
  */
 
 import { PLAYER_CONFIG } from '../../config/gameConfig.js';
@@ -20,15 +20,25 @@ export class GameSetup {
     const container = document.createElement('div');
     container.className = 'game-setup';
 
+    // 骰子装饰
+    const decorations = ['🎲', '🎲', '🎯', '🎮'];
+    decorations.forEach((emoji, i) => {
+      const deco = document.createElement('div');
+      deco.className = 'setup-dice-decoration';
+      deco.textContent = emoji;
+      deco.style.animationDelay = `${i * 0.5}s`;
+      container.appendChild(deco);
+    });
+
     // 标题
     const title = document.createElement('h1');
     title.className = 'setup-title';
-    title.textContent = '大富翁';
+    title.innerHTML = '<i class="ph ph-crown" style="margin-right:8px;"></i>大富翁';
     container.appendChild(title);
 
     const subtitle = document.createElement('p');
     subtitle.className = 'setup-subtitle';
-    subtitle.textContent = '经典棋盘游戏';
+    subtitle.innerHTML = '🎮 经典棋盘游戏，欢乐无限！';
     container.appendChild(subtitle);
 
     // 设置区域
@@ -38,7 +48,7 @@ export class GameSetup {
     // 玩家数量选择
     const label = document.createElement('div');
     label.className = 'setup-label';
-    label.textContent = '选择玩家人数';
+    label.innerHTML = '<i class="ph ph-users-three"></i> 选择玩家人数';
     section.appendChild(label);
 
     const buttonsContainer = document.createElement('div');
@@ -51,6 +61,7 @@ export class GameSetup {
         btn.classList.add('selected');
       }
       btn.textContent = i;
+      btn.title = `${i} 人游戏`;
       btn.addEventListener('click', () => this.selectCount(i));
       buttonsContainer.appendChild(btn);
     }
@@ -59,7 +70,7 @@ export class GameSetup {
     // 开始按钮
     const startBtn = document.createElement('button');
     startBtn.className = 'start-button';
-    startBtn.textContent = '开始游戏';
+    startBtn.innerHTML = '<i class="ph ph-play-circle" style="font-size:1.2em;"></i> 开始游戏';
     startBtn.addEventListener('click', () => {
       if (this.onStart) {
         this.onStart(this.selectedCount);
@@ -73,8 +84,9 @@ export class GameSetup {
     const info = document.createElement('div');
     info.className = 'setup-info';
     info.innerHTML = `
-      <p>支持 ${PLAYER_CONFIG.MIN_PLAYERS}-${PLAYER_CONFIG.MAX_PLAYERS} 人本地对战</p>
-      <p>购买地产、建造房屋，成为最后的赢家！</p>
+      <p><i class="ph ph-users"></i> 支持 ${PLAYER_CONFIG.MIN_PLAYERS}-${PLAYER_CONFIG.MAX_PLAYERS} 人本地对战</p>
+      <p><i class="ph ph-house-line"></i> 购买地产、建造房屋，成为最后的赢家！</p>
+      <p><i class="ph ph-star"></i> 祝你游戏愉快！</p>
     `;
     container.appendChild(info);
 

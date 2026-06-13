@@ -32,7 +32,7 @@ describe('Player', () => {
     });
 
     it('should wrap around the board', () => {
-      player.position = 58;
+      player.position = 38;
       player.move(5);
       expect(player.position).toBe(3);
     });
@@ -104,14 +104,12 @@ describe('Player', () => {
   describe('hasMonopoly', () => {
     it('should return true if player has monopoly', () => {
       player.addProperty({ id: 2, color: 'brown' });
-      player.addProperty({ id: 3, color: 'brown' });
       player.addProperty({ id: 4, color: 'brown' });
       expect(player.hasMonopoly('brown')).toBe(true);
     });
 
     it('should return false if player does not have monopoly', () => {
       player.addProperty({ id: 2, color: 'brown' });
-      player.addProperty({ id: 3, color: 'brown' });
       expect(player.hasMonopoly('brown')).toBe(false);
     });
   });

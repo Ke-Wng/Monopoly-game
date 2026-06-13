@@ -1,5 +1,5 @@
 /**
- * 通用弹窗组件
+ * 通用弹窗组件 - 卡通风格增强版
  */
 
 export class Modal {
@@ -12,27 +12,34 @@ export class Modal {
    * @param {string} title - 标题
    * @param {HTMLElement|string} content - 内容
    * @param {Array} buttons - 按钮配置 [{text, className, onClick}]
+   * @param {string} type - 弹窗类型 (property, fate, chance, info, gameover)
    */
-  show(title, content, buttons = []) {
+  show(title, content, buttons = [], type = 'default') {
     this.hide();
 
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
 
     const modal = document.createElement('div');
-    modal.className = 'modal';
+    modal.className = `modal modal-${type}`;
+
+    // 星星装饰
+    const stars = document.createElement('div');
+    stars.className = 'modal-stars';
+    stars.innerHTML = '✨';
+    modal.appendChild(stars);
 
     // 标题
     const titleEl = document.createElement('div');
     titleEl.className = 'modal-title';
-    titleEl.textContent = title;
+    titleEl.innerHTML = this.getTitleIcon(type) + ' ' + title;
     modal.appendChild(titleEl);
 
     // 内容
     const contentEl = document.createElement('div');
     contentEl.className = 'modal-content';
     if (typeof content === 'string') {
-      contentEl.textContent = content;
+      contentEl.innerHTML = content;
     } else {
       contentEl.appendChild(content);
     }
@@ -46,7 +53,7 @@ export class Modal {
       buttons.forEach(btnConfig => {
         const btn = document.createElement('button');
         btn.className = `modal-button ${btnConfig.className || 'primary'}`;
-        btn.textContent = btnConfig.text;
+        btn.innerHTML = btnConfig.icon ? `${btnConfig.icon} ${btnConfig.text}` : btnConfig.text;
         btn.addEventListener('click', () => {
           if (btnConfig.onClick) {
             btnConfig.onClick();
@@ -71,6 +78,21 @@ export class Modal {
 
     document.body.appendChild(overlay);
     this.overlay = overlay;
+  }
+
+  /**
+   * 获取标题图标
+   */
+  getTitleIcon(type) {
+    const icons = {
+      property: '<i class="ph ph-house-line"></i>',
+      fate: '<i class="ph ph-sparkle"></i>',
+      chance: '<i class="ph ph-question"></i>',
+      info: '<i class="ph ph-info"></i>',
+      gameover: '<i class="ph ph-trophy"></i>',
+      jail: '<i class="ph ph-lock-key"></i>',
+    };
+    return icons[type] || '<i class="ph ph-bell"></i>';
   }
 
   /**

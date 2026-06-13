@@ -1,6 +1,6 @@
 /**
  * 游戏日志组件
- * 显示游戏事件日志
+ * 显示游戏事件日志 - 卡通风格增强版
  */
 
 export class GameLog {
@@ -19,7 +19,7 @@ export class GameLog {
 
     const title = document.createElement('div');
     title.className = 'game-log-title';
-    title.textContent = '游戏日志';
+    title.innerHTML = '<i class="ph ph-scroll"></i> 游戏日志';
     container.appendChild(title);
 
     const list = document.createElement('div');
@@ -48,12 +48,31 @@ export class GameLog {
     newLogs.forEach(log => {
       const entry = document.createElement('div');
       entry.className = `log-entry ${log.type}`;
-      entry.textContent = log.message;
+      entry.innerHTML = `<span class="log-icon">${this.getLogIcon(log.type)}</span><span class="log-text">${log.message}</span>`;
+      entry.style.animation = 'fadeSlideUp 0.3s ease';
       list.appendChild(entry);
     });
 
     // 自动滚动到底部
-    list.scrollTop = list.scrollHeight;
+    if (newLogs.length > 0) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }
+
+  /**
+   * 获取日志类型对应的图标（使用 Emoji，尺寸更稳定）
+   */
+  getLogIcon(type) {
+    const icons = {
+      dice: '🎲',
+      move: '👣',
+      money: '💰',
+      rent: '💸',
+      buy: '🏠',
+      card: '🃏',
+      system: 'ℹ️',
+    };
+    return icons[type] || '•';
   }
 
   /**
