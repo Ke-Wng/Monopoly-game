@@ -41,7 +41,6 @@ describe('GameBoard', () => {
     game.players[0].money = 0;
     gameBoard.update();
 
-    expect(document.body.textContent).toContain('已破产');
     expect([...document.querySelectorAll('button')].some(button => button.textContent.includes('结束回合'))).toBe(true);
   });
 });

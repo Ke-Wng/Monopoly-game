@@ -67,9 +67,9 @@ export class ActionPanel {
     // 有待处理动作（购买/卡牌）
     if (pending) {
       if (pending.type === 'buy') {
-        container.innerHTML = '<div style="color: var(--text-secondary); text-align: center; font-size: 0.5vw;"><i class="ph ph-house-line"></i> 请在弹窗中选择</div>';
+        container.innerHTML = '<div style="color: var(--text-secondary); text-align: center; font-size: 0.5vw;"><i class="ph ph-house-line"></i> 点击格子查看详情</div>';
       } else if (pending.type === 'card') {
-        container.innerHTML = '<div style="color: var(--text-secondary); text-align: center; font-size: 0.5vw;"><i class="ph ph-sparkle"></i> 请确认卡牌效果</div>';
+        container.innerHTML = '<div style="color: var(--text-secondary); text-align: center; font-size: 0.5vw;"><i class="ph ph-sparkle"></i> 点击格子确认卡牌</div>';
       }
       return;
     }

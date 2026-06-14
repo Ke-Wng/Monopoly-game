@@ -93,9 +93,9 @@ export const TRANSPORT_POSITIONS = [5, 16, 24];
 // 景点门票配置
 export const SCENIC_CONFIG = {
   PARK: { income: 0 },        // 公园：免费
-  PLAZA: { income: 50 },      // 广场：收取50元
+  PLAZA: { income: -50 },     // 广场：支付50元
   THEATER: { income: -100 },  // 剧院：支付100元
-  MUSEUM: { income: 30 },     // 博物馆：收取30元
+  MUSEUM: { income: -30 },   // 博物馆：支付30元
   STADIUM: { income: -80 },   // 体育馆：支付80元
   LIBRARY: { income: 0 },     // 图书馆：免费
 };
@@ -260,8 +260,8 @@ export const TILES = [
     effect: OTHER_EFFECTS.INVEST,
     investAmount: 50,
     winChance: 0.5,
-    winAmount: 150,
-    description: '花50元开宝箱，50%获得150元',
+    winAmount: 200,
+    description: '花50元开宝箱，50%获得200元',
   },
   // 交通-地铁站
   {
@@ -326,15 +326,14 @@ export const TILES = [
     type: TILE_TYPES.CHANCE,
     description: '抽取一张机会卡，立即执行',
   },
+  // 趣味-漂流
   {
-    id: 24,
-    name: '医院路',
-    type: TILE_TYPES.PROPERTY,
-    color: PROPERTY_COLORS.RED,
-    price: 240,
-    baseRent: 18,
-    buildCost: 150,
-    description: '三甲医院所在地，交通便利',
+    id: 34,
+    name: '漂流冒险',
+    type: TILE_TYPES.OTHER,
+    effect: OTHER_EFFECTS.CASINO,
+    cost: 20,
+    description: '支付20元漂流费，掷骰决定收益',
   },
   // 交通-机场
   {
@@ -415,14 +414,16 @@ export const TILES = [
     scenicType: 'PLAZA',
     description: '收取50元门票',
   },
-  // 趣味-漂流
+  // 红色地产-医院路
   {
-    id: 34,
-    name: '漂流冒险',
-    type: TILE_TYPES.OTHER,
-    effect: OTHER_EFFECTS.CASINO,
-    cost: 20,
-    description: '支付20元漂流费，掷骰决定收益',
+    id: 24,
+    name: '医院路',
+    type: TILE_TYPES.PROPERTY,
+    color: PROPERTY_COLORS.RED,
+    price: 240,
+    baseRent: 18,
+    buildCost: 150,
+    description: '三甲医院所在地，交通便利',
   },
   // 景点-黄山
   {

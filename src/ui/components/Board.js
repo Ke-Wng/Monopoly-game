@@ -13,6 +13,7 @@ export class Board {
     this.element = null;
     this.boardEl = null;
     this.tileModal = new Modal();
+    this.landingInfo = null; // { tile, position, extraContent, actions, modalType }
   }
 
   /**
@@ -42,7 +43,8 @@ export class Board {
 
     // 放置四周的格子，使用显式 grid-row/grid-column 定位
     for (const tileInfo of layout) {
-      const tile = this.gameManager.getTile(tileInfo.position);
+      const rawTile = this.gameManager.getTile(tileInfo.position);
+      const tile = this.enrichTile(rawTile);
       const players = this.getPlayersAtPosition(tileInfo.position);
       const currentPlayer = this.gameManager.getCurrentPlayer();
       const isCurrentPosition = currentPlayer?.position === tileInfo.position;
@@ -57,7 +59,14 @@ export class Board {
       // 显式指定网格位置
       tileEl.style.gridRow = tileInfo.row;
       tileEl.style.gridColumn = tileInfo.col;
-      tileEl.addEventListener('click', () => this.showTileInfo(tile, tileInfo.position));
+      tileEl.addEventListener('click', () => {
+        // 如果点击当前玩家的落地格子且有待处理操作，弹出带操作的详情弹窗
+        if (this.landingInfo && this.landingInfo.position === tileInfo.position) {
+          this.showTileInfo(tile, tileInfo.position, this.landingInfo.extraContent, this.landingInfo.actions, this.landingInfo.modalType);
+        } else {
+          this.showTileInfo(tile, tileInfo.position);
+        }
+      });
       board.appendChild(tileEl);
     }
 
@@ -130,9 +139,37 @@ export class Board {
   }
 
   /**
-   * 显示格子详情
+   * 丰富格子数据：注入所有者、房屋、酒店等运行时状态
+   * @param {object} tile - 原始格子配置
+   * @returns {object} 丰富后的格子数据
    */
-  showTileInfo(tile, position) {
+  enrichTile(tile) {
+    const enriched = { ...tile };
+    const players = this.gameManager.getPlayers();
+    for (const player of players) {
+      if (player.isBankrupt) continue;
+      const prop = player.getProperty(tile.id);
+      if (prop) {
+        enriched.owner = player.id;
+        enriched.ownerName = player.name;
+        enriched.ownerColor = player.color;
+        enriched.houses = prop.houses || 0;
+        enriched.hotel = prop.hotel || false;
+        break;
+      }
+    }
+    return enriched;
+  }
+
+  /**
+   * 显示格子详情
+   * @param {object} tile - 格子数据
+   * @param {number} position - 位置索引
+   * @param {string} extraContent - 额外HTML内容（如卡牌信息、购买提示等）
+   * @param {Array} actions - 操作按钮配置 [{text, className, onClick}]
+   * @param {string} modalType - 弹窗类型
+   */
+  showTileInfo(tile, position, extraContent = '', actions = null, modalType = 'default') {
     const content = document.createElement('div');
     let html = `<p style="font-size:18px;font-weight:bold;margin-bottom:8px;">${tile.name}</p>`;
 
@@ -155,11 +192,84 @@ export class Board {
       html += `<p>税额: <strong>¥${tile.amount}</strong></p>`;
     }
 
+    // 显示拥有者及房产信息
+    const owner = this.findTileOwner(tile);
+    if (owner) {
+      const prop = owner.getProperty(tile.id);
+      html += `<p style="margin-top:4px;">拥有者: <strong style="color:${owner.color}">${owner.name}</strong></p>`;
+
+      if (prop) {
+        // 建筑信息（仅地产类型）
+        if (tile.type === 'property') {
+          if (prop.hotel) {
+            html += `<p>建筑: 🏨 <strong>酒店</strong></p>`;
+          } else if (prop.houses > 0) {
+            html += `<p>建筑: ${'🏠'.repeat(prop.houses)} <strong>(${prop.houses}间)</strong></p>`;
+          } else {
+            html += `<p>建筑: 无</p>`;
+          }
+        }
+
+        // 当前租金
+        if (tile.type === 'property') {
+          const currentRent = this.gameManager.game.calculateRent(tile, owner);
+          html += `<p>当前租金: <strong style="color:var(--color-danger);">¥${currentRent}</strong></p>`;
+        } else if (tile.type === 'transport') {
+          const rent = this.gameManager.game.calculateTransportRent(tile, owner);
+          html += `<p>当前租金: <strong style="color:var(--color-danger);">¥${rent}</strong></p>`;
+        } else if (tile.type === 'utility') {
+          html += `<p>当前租金: <strong style="color:var(--color-danger);">¥${owner.getUtilityCount() === 2 ? '10×' : '4×'}骰子点数</strong></p>`;
+        }
+      }
+    }
+
+    // 额外内容（卡牌信息、购买提示等）
+    if (extraContent) {
+      html += extraContent;
+    }
+
     content.innerHTML = html;
 
-    this.tileModal.show('格子详情', content, [
-      { text: '关闭', className: 'primary', onClick: () => this.tileModal.hide() },
-    ]);
+    let buttons;
+    if (actions && actions.length > 0) {
+      // 有操作按钮时，显示操作按钮 + 关闭按钮
+      buttons = [
+        ...actions,
+        { text: '关闭', className: 'secondary', onClick: () => this.tileModal.hide() },
+      ];
+    } else {
+      // 无操作时，只显示关闭按钮
+      buttons = [
+        { text: '关闭', className: 'primary', onClick: () => this.tileModal.hide() },
+      ];
+    }
+
+    this.tileModal.show('格子详情', content, buttons, modalType);
+  }
+
+  /**
+   * 查找格子拥有者（含交通和公共设施）
+   */
+  findTileOwner(tile) {
+    const players = this.gameManager.getPlayers();
+    return players.find(p =>
+      !p.isBankrupt &&
+      p.ownsProperty(tile.id)
+    );
+  }
+
+  /**
+   * 设置落地信息（用于关闭后再次点击格子时重新弹出）
+   */
+  setLandingInfo(info) {
+    this.landingInfo = info;
+  }
+
+  /**
+   * 清除落地信息
+   */
+  clearLandingInfo() {
+    this.landingInfo = null;
   }
 
   /**

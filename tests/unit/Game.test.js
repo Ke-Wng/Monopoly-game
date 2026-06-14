@@ -388,7 +388,7 @@ describe('Game', () => {
       expect(player.money).toBe(1500);
     });
 
-    it('should collect income from income-type scenic spots (MUSEUM at 长城)', () => {
+    it('should charge player at expense-type scenic spots (MUSEUM at 长城)', () => {
       game.init(4);
       const player = game.getCurrentPlayer();
       player.money = 1500;
@@ -430,16 +430,28 @@ describe('Game', () => {
       const player = game.getCurrentPlayer();
       player.money = 500;
       const tile = game.board.getTile(10);
-      let eventFired = false;
+      let requestFired = false;
+      let lotteryFired = false;
+
+      game.on('requestExtraRoll', (data) => {
+        expect(data.player).toBe(player);
+        expect(data.type).toBe('lottery');
+        requestFired = true;
+      });
 
       game.on('lottery', (data) => {
         expect(data.player).toBe(player);
         expect(data.amount).toBeGreaterThanOrEqual(0);
-        eventFired = true;
+        lotteryFired = true;
       });
 
       game.handleOtherTile(player, tile);
-      expect(eventFired).toBe(true);
+      expect(requestFired).toBe(true);
+
+      // complete the roll
+      game.completeExtraRoll(player, 3, 'lottery');
+      expect(lotteryFired).toBe(true);
+      expect(player.money).toBeGreaterThan(500);
     });
 
     it('should handle stock market tile (股票交易所 at 26)', () => {

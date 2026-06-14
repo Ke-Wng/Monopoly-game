@@ -7,23 +7,23 @@
 import { Board } from './Board.js';
 import { PlayerPanel } from './PlayerPanel.js';
 import { DicePanel } from './DicePanel.js';
-import { ActionPanel } from './ActionPanel.js';
 import { GameLog } from './GameLog.js';
-import { Modal } from './Modal.js';
 
 export class GameBoard {
   constructor(gameManager, onGameOver = null) {
     this.gameManager = gameManager;
     this.onGameOver = onGameOver;
     this.element = null;
+    this.landingInfo = null; // 跟踪当前落地信息，用于关闭后再次点击弹出
 
     // 子组件
     this.board = new Board(gameManager);
     this.playerPanel = new PlayerPanel(gameManager);
-    this.dicePanel = new DicePanel(gameManager);
-    this.actionPanel = new ActionPanel(gameManager, () => this.update());
+    this.dicePanel = new DicePanel(gameManager, () => {
+      this.gameManager.endTurn();
+      this.update();
+    });
     this.gameLog = new GameLog(gameManager);
-    this.cardModal = new Modal();
 
     // 绑定事件
     this.bindEvents();
@@ -36,27 +36,36 @@ export class GameBoard {
       this.onDiceRolled(data);
     });
 
+    // canBuy：不直接弹窗，由 showLandingModal 统一处理
     game.on('canBuy', (data) => {
-      this.showBuyPropertyModal(data);
+      // GameManager 已存储 pendingAction，标记需要弹窗
+      this._needLandingModal = true;
     });
 
+    // drawCard：不直接弹窗，由 showLandingModal 统一处理
     game.on('drawCard', (data) => {
-      this.onCardDrawn(data);
+      this._needLandingModal = true;
     });
 
+    // jailWait：记录信息，由 showLandingModal 统一处理
     game.on('jailWait', (data) => {
-      this.onJailWait(data);
+      this._jailWaitData = data;
+      this._needLandingModal = true;
     });
 
+    // goToJail：记录信息，由 showLandingModal 统一处理
     game.on('goToJail', (data) => {
-      this.showInfoModal('入狱', `<div class="modal-info"><span class="modal-info-icon">👮</span><p class="modal-info-text">${data.player.name} 被送入监狱！</p></div>`, 'jail');
+      this._goToJailData = data;
+      this._needLandingModal = true;
     });
 
     game.on('turnChange', () => {
+      this.clearLandingState();
       this.update();
     });
 
     game.on('gameEnd', (data) => {
+      this.clearLandingState();
       this.update();
       if (this.onGameOver) {
         this.onGameOver(data.winner);
@@ -79,6 +88,17 @@ export class GameBoard {
     game.on('buyProperty', (data) => {
       this.showCoinEffect(data.tile.price, false);
     });
+  }
+
+  /**
+   * 清除落地状态
+   */
+  clearLandingState() {
+    this.landingInfo = null;
+    this.board.clearLandingInfo();
+    this._needLandingModal = false;
+    this._jailWaitData = null;
+    this._goToJailData = null;
   }
 
   /**
@@ -120,11 +140,10 @@ export class GameBoard {
     // 玩家面板
     leftCol.appendChild(this.playerPanel.render());
 
-    // 底部操作区：骰子 + 操作（并列）
+    // 底部操作区：骰子（掷完后自动变成结束回合）
     const bottomRow = document.createElement('div');
     bottomRow.className = 'info-bottom-row';
     bottomRow.appendChild(this.dicePanel.render());
-    bottomRow.appendChild(this.actionPanel.render());
     leftCol.appendChild(bottomRow);
 
     center.appendChild(leftCol);
@@ -161,131 +180,120 @@ export class GameBoard {
    */
   onDiceRolled(data) {
     const { player, result } = data;
-    if (result.skipMove) return;
+    if (result.skipMove) {
+      this.update();
+      // 监狱等待也需要弹窗
+      this.showLandingModal();
+      return;
+    }
     this.gameManager.movePlayer(result.total);
     this.update();
+    // 统一弹窗处理
+    this.showLandingModal();
   }
 
   /**
-   * 处理等待出狱
+   * 统一落地弹窗：显示格子详情 + 操作按钮
+   * 关闭后点击当前格子可再次弹出
    */
-  onJailWait(data) {
-    const { player, turnsLeft, canPay } = data;
-    this.showInfoModal(
-      '入狱中',
-      `<div class="modal-info">
-        <span class="modal-info-icon">🔒</span>
-        <p class="modal-info-text">${player.name} 还需等待 ${turnsLeft} 回合</p>
-        ${canPay ? '<p style="color:var(--text-secondary);margin-top:8px;">或支付 ¥50 立即出狱</p>' : ''}
-      </div>`,
-      'jail'
-    );
-  }
+  showLandingModal() {
+    const player = this.gameManager.getCurrentPlayer();
+    const pending = this.gameManager.pendingAction;
+    const tile = this.gameManager.getTile(player.position);
+    const position = player.position;
 
-  /**
-   * 显示购买地产弹窗
-   */
-  showBuyPropertyModal(data) {
-    const { player, tile } = data;
-    const content = document.createElement('div');
-    content.className = 'modal-property-card';
-    if (tile.color) {
-      content.style.setProperty('--property-color', this.getColorValue(tile.color));
-    }
-    content.innerHTML = `
-      <div class="modal-property-name"><i class="ph ph-house-line"></i> ${tile.name}</div>
-      <div class="modal-property-price">${tile.price}</div>
-      <div class="modal-property-info">
-        <p><i class="ph ph-wallet"></i> 当前余额: ¥${player.money}</p>
-        ${tile.baseRent ? `<p><i class="ph ph-coins"></i> 基础租金: ¥${tile.baseRent}</p>` : ''}
-      </div>
-    `;
+    let extraContent = '';
+    let actions = null;
+    let modalType = 'default';
 
-    this.cardModal.show('购买地产', content, [
-      {
-        text: `购买 ¥${tile.price}`,
-        icon: '<i class="ph ph-check"></i>',
-        className: 'success',
-        onClick: () => {
-          this.gameManager.buyProperty();
-          this.cardModal.hide();
-        },
-      },
-      {
-        text: '跳过',
-        icon: '<i class="ph ph-x"></i>',
-        className: 'secondary',
-        onClick: () => {
-          this.gameManager.declineBuy();
-          this.cardModal.hide();
-        },
-      },
-    ], 'property');
-  }
-
-  /**
-   * 获取颜色值
-   */
-  getColorValue(colorName) {
-    const colors = {
-      brown: '#A0522D', light_blue: '#5DADE2', pink: '#E84393',
-      orange: '#E67E22', red: '#E74C3C', yellow: '#F1C40F',
-      green: '#27AE60', dark_blue: '#2980B9', purple: '#9B59B6',
-      gold: '#D4AC0D', silver: '#BDC3C7', cyan: '#1ABC9C',
-    };
-    return colors[colorName] || '#999';
-  }
-
-  /**
-   * 显示卡牌确认弹窗
-   */
-  onCardDrawn(data) {
-    const { player, card, type } = data;
-
-    const content = document.createElement('div');
-    content.innerHTML = `
-      <div class="modal-card-content">
-        <div class="modal-card-name"><i class="ph ph-sparkle"></i> ${card.name}</div>
-        <div class="modal-card-description">${card.description}</div>
-      </div>
-    `;
-
-    this.cardModal.show(
-      type === 'chance' ? '机会卡' : '命运卡',
-      content,
-      [
+    if (pending && pending.type === 'buy') {
+      // 可购买的地产/交通/设施
+      extraContent = `
+        <div style="margin-top:8px;padding:6px 8px;background:rgba(76,175,80,0.08);border-radius:6px;border:1px solid rgba(76,175,80,0.15);">
+          <p style="font-size:13px;margin:0;">💰 当前余额: <strong>¥${player.money}</strong></p>
+          ${tile.baseRent ? `<p style="font-size:12px;color:var(--text-secondary);margin:2px 0 0;">基础租金: ¥${tile.baseRent}</p>` : ''}
+        </div>
+      `;
+      actions = [
         {
-          text: '确认',
+          text: `购买 ¥${tile.price}`,
           icon: '<i class="ph ph-check"></i>',
-          className: 'primary',
+          className: 'success',
           onClick: () => {
-            this.cardModal.hide();
-            this.gameManager.confirmCard();
+            this.board.tileModal.hide();
+            this.gameManager.buyProperty();
+            this.clearLandingState();
+            this.update();
           },
         },
-      ],
-      type === 'chance' ? 'chance' : 'fate'
-    );
-  }
+      ];
+      modalType = 'property';
 
-  /**
-   * 显示信息弹窗
-   */
-  showInfoModal(title, html, type = 'info') {
-    const content = document.createElement('div');
-    if (typeof html === 'string') {
-      content.innerHTML = html;
+    } else if (pending && pending.type === 'card') {
+      // 机会卡/命运卡：自动执行效果，只显示卡牌信息
+      const card = pending.card;
+      const cardType = pending.cardType;
+      const borderColor = cardType === 'chance' ? '#FF9800' : '#9C27B0';
+      extraContent = `
+        <div style="margin-top:10px;padding:8px 10px;background:var(--bg-secondary, #f5f5f5);border-radius:8px;border-left:4px solid ${borderColor};">
+          <p style="font-weight:bold;margin:0 0 4px;">${cardType === 'chance' ? '🃏 机会卡' : '🌟 命运卡'}：${card.name}</p>
+          <p style="color:var(--text-secondary, #666);font-size:13px;margin:0;">${card.description}</p>
+        </div>
+      `;
+      // actions 不设置，只显示关闭按钮
+      // 自动执行卡牌效果
+      this.gameManager.confirmCard();
+      this.clearLandingState();
+      modalType = cardType === 'chance' ? 'chance' : 'fate';
+
+    } else if (this._goToJailData) {
+      // 进监狱
+      extraContent = `
+        <div style="margin-top:8px;padding:6px 8px;background:rgba(244,67,54,0.08);border-radius:6px;border:1px solid rgba(244,67,54,0.15);">
+          <p style="font-size:14px;font-weight:bold;margin:0;">👮 ${player.name} 被送入监狱！</p>
+        </div>
+      `;
+      modalType = 'jail';
+
+    } else if (pending && pending.type === 'extraRoll') {
+      // 额外掷骰（赌场/彩票站）
+      if (pending.subType === 'casino') {
+        extraContent = `
+          <div style="margin-top:8px;padding:8px 10px;background:rgba(255,152,0,0.08);border-radius:6px;border:1px solid rgba(255,152,0,0.15);">
+            <p style="font-size:14px;font-weight:bold;margin:0;">🎰 赌场</p>
+            <p style="font-size:12px;color:var(--text-secondary);margin:2px 0 0;">已支付 ¥50 入场费，掷骰子 🎲 决定结果</p>
+          </div>
+        `;
+      } else if (pending.subType === 'lottery') {
+        extraContent = `
+          <div style="margin-top:8px;padding:8px 10px;background:rgba(76,175,80,0.08);border-radius:6px;border:1px solid rgba(76,175,80,0.15);">
+            <p style="font-size:14px;font-weight:bold;margin:0;">🎲 彩票站</p>
+            <p style="font-size:12px;color:var(--text-secondary);margin:2px 0 0;">掷骰子 🎲 决定奖金（1-6点）</p>
+          </div>
+        `;
+      }
+      modalType = 'other';
+
+    } else if (this._jailWaitData) {
+      // 监狱等待
+      const jailData = this._jailWaitData;
+      extraContent = `
+        <div style="margin-top:8px;padding:6px 8px;background:rgba(0,0,0,0.04);border-radius:6px;">
+          <p style="font-size:14px;font-weight:bold;margin:0;">🔒 ${player.name} 正在狱中</p>
+          <p style="font-size:12px;color:var(--text-secondary);margin:4px 0 0;">还需等待 ${jailData.turnsLeft} 回合${jailData.canPay ? '，或支付 ¥50 立即出狱' : ''}</p>
+        </div>
+      `;
+      modalType = 'jail';
+
     } else {
-      content.appendChild(html);
+      // 无待处理操作时，也弹出格子详情（如租金已自动结算、起点、停车场等）
+      // 不设置 extraContent 和 actions，只显示纯格子详情
     }
-    this.cardModal.show(title, content, [
-      {
-        text: '确定',
-        icon: '<i class="ph ph-check"></i>',
-        className: 'primary',
-        onClick: () => this.cardModal.hide(),
-      },
-    ], type);
+
+    // 存储落地信息，用于关闭后再次点击格子弹出
+    this.landingInfo = { tile, position, extraContent, actions, modalType };
+    this.board.setLandingInfo(this.landingInfo);
+    this.board.showTileInfo(tile, position, extraContent, actions, modalType);
   }
 
   /**
@@ -307,7 +315,6 @@ export class GameBoard {
   update() {
     this.playerPanel.update();
     this.dicePanel.update();
-    this.actionPanel.update();
     this.gameLog.update();
     this.board.update();
 

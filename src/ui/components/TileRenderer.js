@@ -48,6 +48,22 @@ const OTHER_EFFECT_ICONS = {
   'auction': '🔨',
 };
 
+// 地产格子专属图标映射（按 tile.id）
+const PROPERTY_ICONS = {
+  2: '🏘️',   // 老街坊
+  4: '🏮',   // 胡同口
+  7: '🏫',   // 学校路
+  9: '📚',   // 图书馆街
+  13: '🏬',  // 商业街
+  15: '🛍️',  // 步行街
+  18: '🎬',  // 电影院
+  20: '🎡',  // 游乐场
+  22: '💻',  // 科技园
+  24: '🏥',  // 医院路
+  28: '🏖️',  // 海滨大道
+  30: '🌷',  // 湖畔花园
+};
+
 // Phosphor 图标类名映射
 const TILE_ICON_CLASSES = {
   [TILE_TYPES.START]: 'ph-star',
@@ -82,35 +98,60 @@ export class TileRenderer {
       el.classList.add('current-position');
     }
 
-    // 颜色条（地产）
+    // 地产格子：上半纯色+名字，下半白色+图标+价格
     if (tile.type === TILE_TYPES.PROPERTY && tile.color) {
-      const colorBar = document.createElement('div');
-      colorBar.className = 'tile-color-bar';
-      colorBar.style.backgroundColor = COLOR_MAP[tile.color] || '#999';
-      el.appendChild(colorBar);
-    }
+      const groupColor = COLOR_MAP[tile.color] || '#999';
 
-    // 格子图标
-    const icon = this.getTileIcon(tile);
-    if (icon) {
+      // 上半部分：纯色背景 + 白色名字
+      const topHalf = document.createElement('div');
+      topHalf.className = 'tile-top-half';
+      topHalf.style.backgroundColor = groupColor;
+
+      const topName = document.createElement('div');
+      topName.className = 'tile-name tile-name-white';
+      topName.textContent = this.getShortName(tile);
+      topHalf.appendChild(topName);
+      el.appendChild(topHalf);
+
+      // 下半部分：白色背景 + 居中emoji + 红色价格
+      const bottomHalf = document.createElement('div');
+      bottomHalf.className = 'tile-bottom-half';
+
+      const icon = PROPERTY_ICONS[tile.id] || '🏠';
       const iconEl = document.createElement('div');
       iconEl.className = 'tile-icon';
       iconEl.textContent = icon;
-      el.appendChild(iconEl);
-    }
+      bottomHalf.appendChild(iconEl);
 
-    // 格子名称
-    const nameEl = document.createElement('div');
-    nameEl.className = 'tile-name';
-    nameEl.textContent = this.getShortName(tile);
-    el.appendChild(nameEl);
+      if (tile.price) {
+        const priceEl = document.createElement('div');
+        priceEl.className = 'tile-price';
+        priceEl.textContent = `¥${tile.price}`;
+        bottomHalf.appendChild(priceEl);
+      }
+      el.appendChild(bottomHalf);
+    } else {
+      // 非地产格子：纯色背景，图标+文字居中
+      const icon = this.getTileIcon(tile);
+      if (icon) {
+        const iconEl = document.createElement('div');
+        iconEl.className = 'tile-icon';
+        iconEl.textContent = icon;
+        el.appendChild(iconEl);
+      }
 
-    // 价格（地产/交通/公共设施）
-    if (tile.price) {
-      const priceEl = document.createElement('div');
-      priceEl.className = 'tile-price';
-      priceEl.textContent = `¥${tile.price}`;
-      el.appendChild(priceEl);
+      const nameEl = document.createElement('div');
+      nameEl.className = 'tile-name';
+      nameEl.textContent = this.getShortName(tile);
+      el.appendChild(nameEl);
+
+      // 价格（交通/公共设施）
+      if (tile.price) {
+        const priceEl = document.createElement('div');
+        priceEl.className = 'tile-price';
+        priceEl.textContent = `¥${tile.price}`;
+        el.appendChild(priceEl);
+      }
     }
 
     // 玩家棋子
@@ -132,27 +173,19 @@ export class TileRenderer {
       el.appendChild(piecesContainer);
     }
 
-    // 拥有者标记
-    if (tile.owner !== undefined && tile.owner !== null && tile.owner >= 0) {
-      const ownerMarker = document.createElement('div');
-      ownerMarker.className = 'owner-marker';
-      // 颜色会在渲染时由 Board.js 设置
-      el.appendChild(ownerMarker);
-    }
-
-    // 房屋标记
-    if (tile.houses > 0) {
-      for (let i = 0; i < tile.houses; i++) {
-        const houseMarker = document.createElement('div');
-        houseMarker.className = 'house-marker';
-        houseMarker.style.right = `${2 + i * 7}px`;
-        el.appendChild(houseMarker);
-      }
-    }
+    // 建筑标记（emoji 图标）
     if (tile.hotel) {
-      const hotelMarker = document.createElement('div');
-      hotelMarker.className = 'house-marker hotel';
-      el.appendChild(hotelMarker);
+      const buildingEl = document.createElement('div');
+      buildingEl.className = 'tile-building';
+      buildingEl.textContent = '🏨';
+      buildingEl.title = '酒店（当前租金为基础×6）';
+      el.appendChild(buildingEl);
+    } else if (tile.houses > 0) {
+      const buildingEl = document.createElement('div');
+      buildingEl.className = 'tile-building';
+      buildingEl.textContent = `🏠×${tile.houses}`;
+      buildingEl.title = `${tile.houses} 间房屋`;
+      el.appendChild(buildingEl);
     }
 
     // 悬停提示

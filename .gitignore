@@ -33,3 +33,9 @@ Thumbs.db
 
 # Project specific
 *.log
+
+# WorkBuddy
+.workbuddy/
+
+# Screenshots
+screenshots/

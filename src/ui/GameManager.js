@@ -141,6 +141,10 @@ export class GameManager {
       }
     });
 
+    this.game.on('casinoFailed', (data) => {
+      this.addLog(`${data.player.name} 到达赌场，资金不足无法参与`, 'system');
+    });
+
     this.game.on('bankInterest', (data) => {
       this.addLog(`${data.player.name} 到达银行，收取 ${data.amount} 元利息`, 'money');
     });
@@ -175,6 +179,16 @@ export class GameManager {
 
     this.game.on('gameEnd', (data) => {
       this.addLog(`游戏结束！${data.winner.name} 获胜！`, 'system');
+    });
+
+    this.game.on('requestExtraRoll', (data) => {
+      this.pendingAction = {
+        type: 'extraRoll',
+        player: data.player,
+        subType: data.type,
+        cost: data.cost,
+      };
+      this.onUpdate();
     });
   }
 
@@ -300,6 +314,18 @@ export class GameManager {
     this.addLog(`${player.name} 在 ${tile.name} 建造了${property.hotel ? '酒店' : '房屋'}`, 'buy');
     this.onUpdate();
     return true;
+  }
+
+  /**
+   * 完成额外掷骰（赌场/彩票站）
+   * @param {number} diceValue - 骰子点数（1-6）
+   */
+  completeExtraRoll(diceValue) {
+    if (!this.pendingAction || this.pendingAction.type !== 'extraRoll') return;
+    const { player, subType } = this.pendingAction;
+    this.pendingAction = null;
+    this.game.completeExtraRoll(player, diceValue, subType);
+    this.onUpdate();
   }
 
   /**

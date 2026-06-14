@@ -143,8 +143,14 @@
 }
 
 @keyframes currentPlayerGlow {
-  0%, 100% { box-shadow: 0 0 8px rgba(241, 196, 15, 0.3); }
-  50% { box-shadow: 0 0 16px rgba(241, 196, 15, 0.5); }
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(241, 196, 15, 0.4);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(241, 196, 15, 0.65);
+    transform: scale(1.02);
+  }
 }
 
 .player-card.bankrupt {
@@ -296,6 +302,72 @@
   cursor: not-allowed;
   transform: none;
   box-shadow: var(--shadow-cartoon-sm);
+}
+
+/* 结束回合按钮（绿色） */
+.roll-button.end-turn {
+  background: linear-gradient(135deg, #27ae60, #1e8449);
+}
+
+.roll-button.end-turn:hover {
+  background: linear-gradient(135deg, #2ecc71, #27ae60);
+}
+
+/* 再投一次按钮（橙色 - 赌场/彩票站） */
+.roll-button.extra-roll {
+  background: linear-gradient(135deg, #f39c12, #e67e22);
+}
+
+.roll-button.extra-roll:hover {
+  background: linear-gradient(135deg, #f1c40f, #f39c12);
+}
+
+/* 骰子面板内额外操作区 */
+.dice-extra-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  min-height: 0;
+}
+
+/* 小号操作按钮（监狱出狱、建造等） */
+.action-button-small {
+  padding: 3px 6px;
+  font-size: clamp(9px, 0.8vw, 11px);
+  white-space: nowrap;
+  border: 2px solid var(--cartoon-border);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  box-shadow: var(--shadow-cartoon-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+  color: var(--text-primary);
+  transition: all 0.15s ease;
+}
+
+.action-button-small:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0px var(--cartoon-border);
+}
+
+.action-button-small.success {
+  background: linear-gradient(135deg, #27ae60, #1e8449);
+  color: #fff;
+}
+
+.action-button-small.warning {
+  background: linear-gradient(135deg, #f39c12, #d68910);
+  color: #fff;
+}
+
+.action-button-small.danger {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: #fff;
 }
 
 /* 操作面板 */

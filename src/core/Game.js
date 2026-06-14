@@ -351,11 +351,7 @@ export class Game {
    * @param {Player} player - 玩家
    */
   handleLottery(player) {
-    const result = rollDice(1, 6);
-    const amount = result.total * (200 / 6); // 掷骰点数决定奖金（0-200元）
-    const roundedAmount = Math.round(amount / 10) * 10; // 四舍五入到10
-    player.addMoney(roundedAmount);
-    this.emit('lottery', { player, amount: roundedAmount, diceResult: result.total });
+    this.emit('requestExtraRoll', { player, type: 'lottery' });
   }
 
   /**
@@ -467,20 +463,7 @@ export class Game {
     }
 
     this.payPlayer(player, cost);
-    const result = rollDice(1, 6);
-    let prize = 0;
-
-    if (result.total >= 5) {
-      prize = 200;
-    } else if (result.total >= 3) {
-      prize = 100;
-    }
-    // total 1-2: no prize
-
-    if (prize > 0) {
-      player.addMoney(prize);
-    }
-    this.emit('casino', { player, diceResult: result.total, cost, prize });
+    this.emit('requestExtraRoll', { player, type: 'casino', cost });
   }
 
   /**
@@ -732,6 +715,33 @@ export class Game {
     this.status = GAME_STATUS.FINISHED;
     this.winner = this.players.find(p => !p.isBankrupt);
     this.emit('gameEnd', { winner: this.winner });
+  }
+
+  /**
+   * 完成额外掷骰（赌场/彩票站）
+   * @param {Player} player - 玩家
+   * @param {number} diceValue - 骰子点数（1-6）
+   * @param {string} type - 类型 'casino' | 'lottery'
+   */
+  completeExtraRoll(player, diceValue, type) {
+    if (type === 'casino') {
+      const cost = 50;
+      let prize = 0;
+      if (diceValue >= 5) {
+        prize = 200;
+      } else if (diceValue >= 3) {
+        prize = 100;
+      }
+      if (prize > 0) {
+        player.addMoney(prize);
+      }
+      this.emit('casino', { player, diceResult: diceValue, cost, prize });
+    } else if (type === 'lottery') {
+      const amount = diceValue * (200 / 6);
+      const roundedAmount = Math.round(amount / 10) * 10;
+      player.addMoney(roundedAmount);
+      this.emit('lottery', { player, amount: roundedAmount, diceResult: diceValue });
+    }
   }
 
   /**
